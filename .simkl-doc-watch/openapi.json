@@ -3076,6 +3076,59 @@
             },
             "type": "array"
           },
+          "users_stats": {
+            "description": "How many Simkl users have this anime in each of their lists — the counts on its simkl.com page. **The counts can be up to 2 days old:** the title's response is cached on Cloudflare for up to 2 days, and is refreshed sooner when the title or its episodes are updated. Don't poll this endpoint for live counts.",
+            "properties": {
+              "completed": {
+                "description": "Type 4 null — not counted while the title is still airing or has not premiered yet (simkl.com hides the row too). See [Null and missing values](/conventions/null-values). Completed it.",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "dropped": {
+                "description": "Dropped it.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hold": {
+                "description": "Type 4 null — a single-part anime movie has no Watching or On Hold list. See [Null and missing values](/conventions/null-values). On Hold.",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "plan_to_watch": {
+                "description": "In Plan to Watch.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "description": "The sum of the counts in this object that are not `null`.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "watching": {
+                "description": "Type 4 null — a single-part anime movie has no Watching or On Hold list. See [Null and missing values](/conventions/null-values). Watching.",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "watching",
+              "plan_to_watch",
+              "completed",
+              "hold",
+              "dropped",
+              "total"
+            ],
+            "type": "object"
+          },
           "year": {
             "type": "integer"
           },
@@ -3937,6 +3990,36 @@
             "example": "Regular TV list",
             "type": "string"
           },
+          "permissions": {
+            "description": "**Only on `GET /lists/user/{userId}` for your own account**, like `pinned` — omitted on anyone else's lists (Type 2, see [Null and missing values](/conventions/null-values)). What you may do with this list, in the names `collaborators[].permissions` uses: `[\"full\"]` on a list you own; on a list you collaborate on (shown with `collaborants=true`), exactly what its owner granted you — `[]` for a read-only collaborator; `[]` on a list you only follow. It follows `role`.\n\nOffer **adding titles** when it contains `full` or `add`, and **removing titles** when it contains `full` or `delete` — and check `type` too: recommendation and auto lists you own also read `[\"full\"]`, but neither takes titles from an app. See [Which lists to offer](/api-reference/simkl/get-list#which-lists-to-offer).",
+            "example": [
+              "full"
+            ],
+            "items": {
+              "enum": [
+                "full",
+                "privacy",
+                "list_type",
+                "default_sort",
+                "title",
+                "description",
+                "public_tags",
+                "private_tags",
+                "background",
+                "add",
+                "suggest",
+                "delete",
+                "rearrange",
+                "import",
+                "public_notes",
+                "read_private_notes",
+                "edit_private_notes",
+                "comments"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "pinned": {
             "description": "Whether the owner has pinned this list. **Type 2 null** -- this field is omitted entirely unless you are reading your own library, so treat a missing `pinned` as \"not applicable\" rather than `false`. See [Null and missing values](/conventions/null-values).",
             "example": false,
@@ -3989,7 +4072,7 @@
             "type": "array"
           },
           "type": {
-            "description": "How the list is built. `regular` is hand-curated. `auto` is a saved Discover filter, so its contents change on their own and its `counts.items` can be very large. The rest are specialised list kinds.",
+            "description": "How the list is built. `regular` is hand-curated. `auto` is a saved Discover filter, so its contents change on their own and its `counts.items` can be very large. The rest are specialised list kinds. `recommendations` lists are built and refreshed by Simkl — treat them as read-only, and leave them and `auto` lists out of any \"Add to list\" menu.",
             "enum": [
               "regular",
               "auto",
@@ -5751,7 +5834,7 @@
                 "type": "integer"
               },
               "statuses": {
-                "description": "One entry per updated title, echoing the request item (with its `type`).",
+                "description": "One entry per updated title, echoing the request item as sent.",
                 "items": {
                   "properties": {
                     "request": {
@@ -6025,7 +6108,7 @@
                 "type": "integer"
               },
               "statuses": {
-                "description": "One entry per updated title, echoing the request item (with its `type`).",
+                "description": "One entry per updated title, echoing the request item as sent.",
                 "items": {
                   "properties": {
                     "request": {
@@ -6748,6 +6831,41 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "users_stats": {
+            "description": "How many Simkl users have this movie in each of their lists — the counts on its simkl.com page. Movies have no Watching or On Hold list, so those keys are absent. **The counts can be up to 2 days old:** the title's response is cached on Cloudflare for up to 2 days, and is refreshed sooner when the title or its episodes are updated. Don't poll this endpoint for live counts.",
+            "properties": {
+              "completed": {
+                "description": "Type 4 null — not counted until the movie is released. See [Null and missing values](/conventions/null-values). Watched it.",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "dropped": {
+                "description": "Dropped it.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "plan_to_watch": {
+                "description": "In Plan to Watch.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "description": "The sum of the counts in this object that are not `null`.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "plan_to_watch",
+              "completed",
+              "dropped",
+              "total"
+            ],
+            "type": "object"
           },
           "year": {
             "description": "Release year.",
@@ -8899,6 +9017,53 @@
             },
             "type": "array"
           },
+          "users_stats": {
+            "description": "How many Simkl users have this show in each of their lists — the counts on its simkl.com page. **The counts can be up to 2 days old:** the title's response is cached on Cloudflare for up to 2 days, and is refreshed sooner when the title or its episodes are updated. Don't poll this endpoint for live counts.",
+            "properties": {
+              "completed": {
+                "description": "Type 4 null — not counted while the title is still airing or has not premiered yet (simkl.com hides the row too). See [Null and missing values](/conventions/null-values). Completed it.",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "dropped": {
+                "description": "Dropped it.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "hold": {
+                "description": "On Hold.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "plan_to_watch": {
+                "description": "In Plan to Watch.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "description": "The sum of the counts in this object that are not `null`.",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "watching": {
+                "description": "Watching.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "watching",
+              "plan_to_watch",
+              "completed",
+              "hold",
+              "dropped",
+              "total"
+            ],
+            "type": "object"
+          },
           "year": {
             "description": "First-aired year.",
             "type": "integer"
@@ -10737,6 +10902,14 @@
                       "title": "Death Note",
                       "total_episodes": 37,
                       "type": "anime",
+                      "users_stats": {
+                        "completed": 48836,
+                        "dropped": 847,
+                        "hold": 797,
+                        "plan_to_watch": 14528,
+                        "total": 94054,
+                        "watching": 29046
+                      },
                       "year": 2006,
                       "year_start_end": "2006-2007"
                     }
@@ -10972,6 +11145,14 @@
                           "year": 2020
                         }
                       ],
+                      "users_stats": {
+                        "completed": 45186,
+                        "dropped": 570,
+                        "hold": 653,
+                        "plan_to_watch": 5866,
+                        "total": 85193,
+                        "watching": 32918
+                      },
                       "year": 2019,
                       "year_start_end": "2019-"
                     }
@@ -13737,7 +13918,7 @@
     },
     "/lists/user/{userId}": {
       "get": {
-        "description": "Returns the custom lists belonging to one user, with pagination.\n\n**Beta.** The shape may still change; this page is updated when it does.\n\nViewing your own account returns your private and unlisted lists too, and adds a `pinned` flag to each one. Viewing someone else's returns only what they have made visible, and has no `pinned` field.\n\n### Requires a PRO or VIP account\n\nCustom lists is a paid feature. The request must carry an access token belonging to a **Simkl PRO or VIP** user -- there is no anonymous access, because an anonymous caller is treated as a free account.\n\nA free or anonymous caller does not get an error status. The response is **HTTP 200** carrying a `premium_only` body instead of list data:\n\n```json\n{\n  \"error\": \"premium_only\",\n  \"message\": \"Custom list items are available to Simkl PRO and VIP members only.\",\n  \"item\": {\n    \"title\": \"Upgrade to Simkl PRO/VIP to unlock this list\",\n    \"description\": \"Subscribe to Simkl PRO or VIP to view this list\",\n    \"poster\": \"https://simkl.in/poster_upgrade.webp\"\n  }\n}\n```\n\nThree things to know about it, because each one breaks a naive client:\n\n- `error` is lowercase `premium_only`.\n- There is **no `items` array and no `pagination` object**. This is a different response shape, not a degraded one, so `items` is undefined rather than empty.\n- `item` is singular and renderable -- it has a title, a description and a real poster URL, so you can drop it straight into your list view instead of leaving the user with a blank screen.\n\n**Check for an `error` key on a 200 before reading `items`.** A client that branches only on the status code will treat this as a successful list and render the placeholder as though it were real content.\n\n### Sorting\n\n`sort` here **is** validated against a fixed set, unlike `GET /lists/{id}`. An unrecognised value is a `400` rather than a silent fallback.\n\n### When to call this\n\n**Do not poll this endpoint on a timer.** `GET /sync/activities` carries a\n`custom_lists.lists` block whose `all` moves whenever any of the user's lists\nchanges, so one cheap call answers \"is a refetch needed?\" without touching the\nlists at all.\n\nIt also breaks down by kind -- `regular`, `favorites`, `recommendations`,\n`auto` -- so you can refresh only the kind that changed. A user favouriting a\nsingle show moves `favorites` and nothing else.\n\nNote the block is nested one level deeper than the others on that endpoint:\nread `custom_lists.lists.all`, not `custom_lists.all`. And the bucket is\n`favorites` (plural) while a list's own `type` is `favorite` (singular).\n\n**Every request spends the user's daily allowance**, shared with every app they have connected. A background service should check `/sync/activities` when the user is active (at most once a day when nobody visits), refetch only the lists whose `updated_at` moved, and never re-read lists on a schedule. The timestamps belong to the list's **owner**, so changes to lists the user only follows or collaborates on do not move them. See [Syncing lists from a background service](/guides/custom-lists#syncing-lists-from-a-service).\n",
+        "description": "Returns the custom lists belonging to one user, with pagination.\n\n**Beta.** The shape may still change; this page is updated when it does.\n\nViewing your own account returns your private and unlisted lists too, and adds `pinned` and `permissions` to each one — `permissions` says what you may do with the list. Viewing someone else's returns only what they have made visible, without either field.\n\n### Requires a PRO or VIP account\n\nCustom lists is a paid feature. The request must carry an access token belonging to a **Simkl PRO or VIP** user -- there is no anonymous access, because an anonymous caller is treated as a free account.\n\nA free or anonymous caller does not get an error status. The response is **HTTP 200** carrying a `premium_only` body instead of list data:\n\n```json\n{\n  \"error\": \"premium_only\",\n  \"message\": \"Custom list items are available to Simkl PRO and VIP members only.\",\n  \"item\": {\n    \"title\": \"Upgrade to Simkl PRO/VIP to unlock this list\",\n    \"description\": \"Subscribe to Simkl PRO or VIP to view this list\",\n    \"poster\": \"https://simkl.in/poster_upgrade.webp\"\n  }\n}\n```\n\nThree things to know about it, because each one breaks a naive client:\n\n- `error` is lowercase `premium_only`.\n- There is **no `items` array and no `pagination` object**. This is a different response shape, not a degraded one, so `items` is undefined rather than empty.\n- `item` is singular and renderable -- it has a title, a description and a real poster URL, so you can drop it straight into your list view instead of leaving the user with a blank screen.\n\n**Check for an `error` key on a 200 before reading `items`.** A client that branches only on the status code will treat this as a successful list and render the placeholder as though it were real content.\n\n### Sorting\n\n`sort` here **is** validated against a fixed set, unlike `GET /lists/{id}`. An unrecognised value is a `400` rather than a silent fallback.\n\n### When to call this\n\n**Do not poll this endpoint on a timer.** `GET /sync/activities` carries a\n`custom_lists.lists` block whose `all` moves whenever any of the user's lists\nchanges, so one cheap call answers \"is a refetch needed?\" without touching the\nlists at all.\n\nIt also breaks down by kind -- `regular`, `favorites`, `recommendations`,\n`auto` -- so you can refresh only the kind that changed. A user favouriting a\nsingle show moves `favorites` and nothing else.\n\nNote the block is nested one level deeper than the others on that endpoint:\nread `custom_lists.lists.all`, not `custom_lists.all`. And the bucket is\n`favorites` (plural) while a list's own `type` is `favorite` (singular).\n\n**Every request spends the user's daily allowance**, shared with every app they have connected. A background service should check `/sync/activities` when the user is active (at most once a day when nobody visits), refetch only the lists whose `updated_at` moved, and never re-read lists on a schedule. The timestamps belong to the list's **owner**, so changes to lists the user only follows or collaborates on do not move them. See [Syncing lists from a background service](/guides/custom-lists#syncing-lists-from-a-service).\n",
         "operationId": "get-user-lists",
         "parameters": [
           {
@@ -13856,6 +14037,9 @@
                           "id": 216322,
                           "media_type": "tv",
                           "name": "TV Show Private list",
+                          "permissions": [
+                            "full"
+                          ],
                           "pinned": true,
                           "privacy": "private",
                           "role": "owner",
@@ -13916,6 +14100,9 @@
                           "id": 216288,
                           "media_type": "tv",
                           "name": "Auto TV list",
+                          "permissions": [
+                            "full"
+                          ],
                           "pinned": true,
                           "privacy": "public",
                           "role": "owner",
@@ -14190,7 +14377,7 @@
         }
       },
       "get": {
-        "description": "Returns a custom list's metadata and its items.\n\n**Beta.** The shape may still change; this page is updated when it does.\n\nTo create or change a list, see [Edit a custom list](/guides/custom-lists#edit-a-custom-list). The response carries the list's `tags` and `collaborators`, and — for the owner and collaborators allowed to see them — its `private_tags`, its `note` and each title's private note.\n\n### Requires a PRO or VIP account\n\nCustom lists is a paid feature. The request must carry an access token belonging to a **Simkl PRO or VIP** user -- there is no anonymous access, because an anonymous caller is treated as a free account.\n\nA free or anonymous caller does not get an error status. The response is **HTTP 200** carrying a `premium_only` body instead of list data:\n\n```json\n{\n  \"error\": \"premium_only\",\n  \"message\": \"Custom list items are available to Simkl PRO and VIP members only.\",\n  \"item\": {\n    \"title\": \"Upgrade to Simkl PRO/VIP to unlock this list\",\n    \"description\": \"Subscribe to Simkl PRO or VIP to view this list\",\n    \"poster\": \"https://simkl.in/poster_upgrade.webp\"\n  }\n}\n```\n\nThree things to know about it, because each one breaks a naive client:\n\n- `error` is lowercase `premium_only`.\n- There is **no `items` array and no `pagination` object**. This is a different response shape, not a degraded one, so `items` is undefined rather than empty.\n- `item` is singular and renderable -- it has a title, a description and a real poster URL, so you can drop it straight into your list view instead of leaving the user with a blank screen.\n\n**Check for an `error` key on a 200 before reading `items`.** A client that branches only on the status code will treat this as a successful list and render the placeholder as though it were real content.\n\n### A missing list is indistinguishable\n\nThe tier check runs before the list is looked up, so for a free or anonymous caller **a list ID that does not exist returns the same 200 `premium_only` body as a list that does**. You cannot tell them apart without a PRO token. With a PRO or VIP token an unknown ID is a normal `404`.\n\n### Sorting\n\n`sort` here is **not** validated against a fixed list, unlike `GET /lists/user/{userId}`. An unrecognised value does not error -- it falls back to the list's own ordering. Omit `sort` to use the order the list owner chose, which is usually what you want.\n\nSorts that depend on a viewer's own watch data resolve against the **list owner**, not the caller, so the same list looks the same to everyone and stays shareable.\n\n### When to call this\n\n**Do not poll this endpoint on a timer.** `GET /sync/activities` carries a\n`custom_lists.lists` block whose `all` moves whenever any of the user's lists\nchanges, so one cheap call answers \"is a refetch needed?\" without touching the\nlists at all.\n\nIt also breaks down by kind -- `regular`, `favorites`, `recommendations`,\n`auto` -- so you can refresh only the kind that changed. A user favouriting a\nsingle show moves `favorites` and nothing else.\n\nNote the block is nested one level deeper than the others on that endpoint:\nread `custom_lists.lists.all`, not `custom_lists.all`. And the bucket is\n`favorites` (plural) while a list's own `type` is `favorite` (singular).\n\n**Every request spends the user's daily allowance**, shared with every app they have connected. A background service should check `/sync/activities` when the user is active (at most once a day when nobody visits), refetch only the lists whose `updated_at` moved, and never re-read lists on a schedule. The timestamps belong to the list's **owner**, so changes to lists the user only follows or collaborates on do not move them. See [Syncing lists from a background service](/guides/custom-lists#syncing-lists-from-a-service).\n",
+        "description": "Returns a custom list's metadata and its items.\n\n**Beta.** The shape may still change; this page is updated when it does.\n\nTo create or change a list, see [Edit a custom list](/guides/custom-lists#edit-a-custom-list). The response carries the list's `tags` and `collaborators`, and — for the owner and collaborators allowed to see them — its `private_tags`, its `note` and each title's private note.\n\n### Requires a PRO or VIP account\n\nCustom lists is a paid feature. The request must carry an access token belonging to a **Simkl PRO or VIP** user -- there is no anonymous access, because an anonymous caller is treated as a free account.\n\nA free or anonymous caller does not get an error status. The response is **HTTP 200** carrying a `premium_only` body instead of list data:\n\n```json\n{\n  \"error\": \"premium_only\",\n  \"message\": \"Custom list items are available to Simkl PRO and VIP members only.\",\n  \"item\": {\n    \"title\": \"Upgrade to Simkl PRO/VIP to unlock this list\",\n    \"description\": \"Subscribe to Simkl PRO or VIP to view this list\",\n    \"poster\": \"https://simkl.in/poster_upgrade.webp\"\n  }\n}\n```\n\nThree things to know about it, because each one breaks a naive client:\n\n- `error` is lowercase `premium_only`.\n- There is **no `items` array and no `pagination` object**. This is a different response shape, not a degraded one, so `items` is undefined rather than empty.\n- `item` is singular and renderable -- it has a title, a description and a real poster URL, so you can drop it straight into your list view instead of leaving the user with a blank screen.\n\n**Check for an `error` key on a 200 before reading `items`.** A client that branches only on the status code will treat this as a successful list and render the placeholder as though it were real content.\n\n### A missing list is indistinguishable\n\nThe tier check runs before the list is looked up, so for a free or anonymous caller **a list ID that does not exist returns the same 200 `premium_only` body as a list that does**. You cannot tell them apart without a PRO token. With a PRO or VIP token an unknown ID is a normal `404`.\n\n### Sorting\n\n`sort` here is **not** validated against a fixed list, unlike `GET /lists/user/{userId}`. An unrecognised value does not error -- it falls back to the list's own ordering. Omit `sort` to use the order the list owner chose, which is usually what you want.\n\nSorts that depend on a viewer's own watch data resolve against the **list owner**, not the caller, so the same list looks the same to everyone and stays shareable.\n\n<a id=\"which-lists-to-offer\" />\n\n### Which lists to offer in an \"Add to list\" menu\n\nThis response does not say what the signed-in user may do with the list. Build an \"Add to list\" menu from\n[`GET /lists/user/{userId}`](/api-reference/simkl/get-user-lists) for the signed-in user, with `collaborants=true`, and\noffer a list only when **all three** hold:\n\n| Check | Offer the list when |\n|---|---|\n| `permissions` | Contains `full` or `add`. (A \"Remove from list\" action needs `full` or `delete`.) |\n| `type` | Is **not** `recommendations` and **not** `auto`. |\n| `media_type` | Matches the title: `movies` for a movie, `tv` for a show, `anime` for an anime. A title of another type is not added — it comes back in `wrong_type`. |\n\n`permissions` alone is not enough: it is `[\"full\"]` on **every** list the user owns, recommendation and auto lists included.\n\n**Recommendation lists are not editable.** Simkl builds and refreshes them for the user, so show them read-only: no add,\nremove, reorder, rename or delete. **Auto lists** take their titles from saved Discover rules — adding to one is refused\nwith `400 list_error`. **Favorites** have their own action, a heart that calls\n[`POST /lists/favorites`](/api-reference/simkl/add-favorites), rather than a menu entry.\n\n### When to call this\n\n**Do not poll this endpoint on a timer.** `GET /sync/activities` carries a\n`custom_lists.lists` block whose `all` moves whenever any of the user's lists\nchanges, so one cheap call answers \"is a refetch needed?\" without touching the\nlists at all.\n\nIt also breaks down by kind -- `regular`, `favorites`, `recommendations`,\n`auto` -- so you can refresh only the kind that changed. A user favouriting a\nsingle show moves `favorites` and nothing else.\n\nNote the block is nested one level deeper than the others on that endpoint:\nread `custom_lists.lists.all`, not `custom_lists.all`. And the bucket is\n`favorites` (plural) while a list's own `type` is `favorite` (singular).\n\n**Every request spends the user's daily allowance**, shared with every app they have connected. A background service should check `/sync/activities` when the user is active (at most once a day when nobody visits), refetch only the lists whose `updated_at` moved, and never re-read lists on a schedule. The timestamps belong to the list's **owner**, so changes to lists the user only follows or collaborates on do not move them. See [Syncing lists from a background service](/guides/custom-lists#syncing-lists-from-a-service).\n",
         "operationId": "get-list",
         "parameters": [
           {
@@ -14759,7 +14946,7 @@
         }
       },
       "post": {
-        "description": "**Beta, PRO and VIP.** Needs an [AUTH V2](/api-reference/auth-v2) token with the `media:write` [scope](/api-reference/oauth2-scopes), belonging to a Simkl **PRO or VIP** account. A free account gets `403 premium_only` here — a real error, unlike the `200` upgrade card that `GET /lists/{id}` returns. Full walkthrough: [Edit a custom list](/guides/custom-lists#edit-a-custom-list).\n\nChanges a list's details. **Send only what changes** — keys you leave out are kept, and an edit that changes nothing is still a `200`. `media_type` cannot be changed. Titles are edited with [`POST /lists/{id}/items`](/api-reference/simkl/add-list-items), not here.\n\n<Note>\n**`tags`, `private_tags` and `collaborators` replace the whole set.** Sending `\"tags\": [\"new\"]` leaves only `new`. To add one, read the current set from [`GET /lists/{id}`](/api-reference/simkl/get-list) and send it back with the addition.\n</Note>\n\n**Who may edit.** The owner, or a collaborator with the permission for each key sent: `name` needs `title`, `privacy` → `privacy`, `description` → `description`, `note` → `edit_private_notes`, `display_number` → `list_type` or `add`, `sort` → `default_sort`, `tags` → `public_tags`, `private_tags` → `private_tags`, `collaborators` → `full`. A missing permission is `403 no_access` naming the key.\n\n**List types.** A recommendation list keeps its name and takes no collaborators; a favorite list takes no collaborators; an auto list keeps its own sort. Each is `400 list_error`.\n\n**Activity.** Any change moves `custom_lists` in [`/sync/activities`](/api-reference/simkl/get-activities); an edit that changes nothing does not. Save the new timestamps after writing, so your next check does not refetch the list you just changed — see [Syncing lists from a background service](/guides/custom-lists#syncing-lists-from-a-service).",
+        "description": "**Beta, PRO and VIP.** Needs an [AUTH V2](/api-reference/auth-v2) token with the `media:write` [scope](/api-reference/oauth2-scopes), belonging to a Simkl **PRO or VIP** account. A free account gets `403 premium_only` here — a real error, unlike the `200` upgrade card that `GET /lists/{id}` returns. Full walkthrough: [Edit a custom list](/guides/custom-lists#edit-a-custom-list).\n\nChanges a list's details. **Send only what changes** — keys you leave out are kept, and an edit that changes nothing is still a `200`. `media_type` cannot be changed. Titles are edited with [`POST /lists/{id}/items`](/api-reference/simkl/add-list-items), not here.\n\n<Note>\n**`tags`, `private_tags` and `collaborators` replace the whole set.** Sending `\"tags\": [\"new\"]` leaves only `new`. To add one, read the current set from [`GET /lists/{id}`](/api-reference/simkl/get-list) and send it back with the addition.\n</Note>\n\n**Who may edit.** The owner, or a collaborator with the permission for each key sent: `name` needs `title`, `privacy` → `privacy`, `description` → `description`, `note` → `edit_private_notes`, `display_number` → `list_type` or `add`, `sort` → `default_sort`, `tags` → `public_tags`, `private_tags` → `private_tags`, `collaborators` → `full`. A missing permission is `403 no_access` naming the key.\n\n**List types.** A recommendation list keeps its name and takes no collaborators; a favorite list takes no collaborators; an auto list keeps its own sort. Each is `400 list_error`. **Treat recommendation lists as read-only:** Simkl builds and refreshes them, so don't offer rename, edit or delete on them — see [Which lists to offer](/api-reference/simkl/get-list#which-lists-to-offer).\n\n**Activity.** Any change moves `custom_lists` in [`/sync/activities`](/api-reference/simkl/get-activities); an edit that changes nothing does not. Save the new timestamps after writing, so your next check does not refetch the list you just changed — see [Syncing lists from a background service](/guides/custom-lists#syncing-lists-from-a-service).",
         "operationId": "update-list",
         "parameters": [
           {
@@ -14984,7 +15171,7 @@
     },
     "/lists/{id}/items": {
       "post": {
-        "description": "**Beta, PRO and VIP.** Needs an [AUTH V2](/api-reference/auth-v2) token with the `media:write` [scope](/api-reference/oauth2-scopes), belonging to a Simkl **PRO or VIP** account. A free account gets `403 premium_only` here — a real error, unlike the `200` upgrade card that `GET /lists/{id}` returns. Full walkthrough: [Edit a custom list](/guides/custom-lists#edit-a-custom-list).\n\nAdds titles, moves them and sets their notes — one request for all three. The body is the `/sync/history` shape: `movies`, `shows` and `anime` arrays, up to 1000 titles.\n\nReturns `201` when at least one title was added, otherwise `200`, with counters: `added`, `updated` (moved, or a note changed) and `existing` (already there, untouched), plus `not_found`, `wrong_type` and the list's new `counts`.\n\n### Order\n\n- New titles go to the end, in the order posted.\n- Titles already on the list stay where they are — a note edit or a re-post never moves them.\n- `user_position` puts a title at that place (1-based); the rest shift down. Past the end means the end.\n- With `?allow_reorder=yes` the posted order counts too: a title posted after one that sits later moves to right after it. Posting C then A to a list ordered A, B, C gives B, C, A.\n\n### Types\n\nThe list holds one media type. A title of another type is not added; it comes back in `wrong_type` with its Simkl ID and real `type`. An anime posted under `shows` is still anime. For anime, `season` or `seasons` adds the entry that covers that season; a season no entry covers puts the title in `not_found`.\n\n### Who may write\n\nThe owner, or a collaborator with `add` (new titles), `rearrange` (moving titles already there, with `user_position` or `allow_reorder`), `public_notes` and `edit_private_notes` (notes). Auto lists take no titles (`400 list_error`). Plan limits apply to the **owner's** plan: 2,000 titles per list on PRO, 10,000 on VIP (`403 max_items`), and a total across all lists (`403 max_items_total`).",
+        "description": "**Beta, PRO and VIP.** Needs an [AUTH V2](/api-reference/auth-v2) token with the `media:write` [scope](/api-reference/oauth2-scopes), belonging to a Simkl **PRO or VIP** account. A free account gets `403 premium_only` here — a real error, unlike the `200` upgrade card that `GET /lists/{id}` returns. Full walkthrough: [Edit a custom list](/guides/custom-lists#edit-a-custom-list).\n\nAdds titles, moves them and sets their notes — one request for all three. The body is the `/sync/history` shape: `movies`, `shows` and `anime` arrays, up to 1000 titles.\n\nReturns `201` when at least one title was added, otherwise `200`, with counters: `added`, `updated` (moved, or a note changed) and `existing` (already there, untouched), plus `not_found`, `wrong_type` and the list's new `counts`.\n\n### Order\n\n- New titles go to the end, in the order posted.\n- Titles already on the list stay where they are — a note edit or a re-post never moves them.\n- `user_position` puts a title at that place (1-based); the rest shift down. Past the end means the end.\n- With `?allow_reorder=yes` the posted order counts too: a title posted after one that sits later moves to right after it. Posting C then A to a list ordered A, B, C gives B, C, A.\n\n### Types\n\nThe list holds one media type. A title of another type is not added; it comes back in `wrong_type` with its Simkl ID and real `type`. An anime posted under `shows` is still anime. For anime, `season` or `seasons` adds the entry that covers that season; a season no entry covers puts the title in `not_found`.\n\n### Who may write\n\nThe owner, or a collaborator with `add` (new titles), `rearrange` (moving titles already there, with `user_position` or `allow_reorder`), `public_notes` and `edit_private_notes` (notes). Auto lists take no titles (`400 list_error`). Plan limits apply to the **owner's** plan: 2,000 titles per list on PRO, 10,000 on VIP (`403 max_items`), and a total across all lists (`403 max_items_total`).\n\n**Don't add titles to recommendation lists.** Simkl builds and refreshes them for the user; treat them as read-only. To pick the lists an \"Add to list\" menu should offer, see [Which lists to offer](/api-reference/simkl/get-list#which-lists-to-offer).",
         "operationId": "add-list-items",
         "parameters": [
           {
@@ -16869,6 +17056,12 @@
                           "year": 2006
                         }
                       ],
+                      "users_stats": {
+                        "completed": 23617,
+                        "dropped": 86,
+                        "plan_to_watch": 6192,
+                        "total": 29895
+                      },
                       "year": 1972
                     }
                   },
@@ -18228,6 +18421,12 @@
                           "year": 2019
                         }
                       ],
+                      "users_stats": {
+                        "completed": 76757,
+                        "dropped": 67,
+                        "plan_to_watch": 6196,
+                        "total": 83020
+                      },
                       "year": 2010
                     }
                   },
@@ -27690,6 +27889,30 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": 405,
+                  "error": "method_not_allowed",
+                  "message": "Use POST"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A verb other than `POST`. The `Allow` header names the one this path takes.",
+            "headers": {
+              "Allow": {
+                "description": "The verbs this path accepts.",
+                "schema": {
+                  "example": "POST",
+                  "type": "string"
+                }
+              }
+            }
+          },
           "412": {
             "$ref": "#/components/responses/ClientIdFailed"
           },
@@ -27935,7 +28158,7 @@
                         "ids": {
                           "imdb": "tt0390384"
                         },
-                        "rewatch_id": 854102,
+                        "rewatch_id": 881580,
                         "title": "Primer",
                         "watched_at": "2024-05-10T10:00:00Z",
                         "year": 2004
@@ -27951,7 +28174,7 @@
                         "ids": {
                           "imdb": "tt0390384"
                         },
-                        "rewatch_id": 854102,
+                        "rewatch_id": 881580,
                         "title": "Primer",
                         "watched_at": "2024-05-02T10:00:00Z",
                         "year": 2004
@@ -28027,7 +28250,6 @@
                                 "imdb": "tt5687612"
                               },
                               "title": "Fleabag",
-                              "type": "show",
                               "year": 2016
                             }
                           }
@@ -28056,7 +28278,6 @@
                                 "imdb": "tt0390384"
                               },
                               "title": "Primer",
-                              "type": "movie",
                               "watched_at": "2024-04-04T10:00:00Z",
                               "year": 2004
                             }
@@ -28117,7 +28338,7 @@
                               "ids": {
                                 "imdb": "tt0390384"
                               },
-                              "rewatch_id": 854102,
+                              "rewatch_id": 881580,
                               "title": "Primer",
                               "watched_at": "2024-05-10T10:00:00Z",
                               "year": 2004
@@ -28142,7 +28363,7 @@
                             "ids": {
                               "imdb": "tt0390384"
                             },
-                            "rewatch_id": 854102,
+                            "rewatch_id": 881580,
                             "title": "Primer",
                             "watched_at": "2024-05-02T10:00:00Z",
                             "year": 2004
@@ -28213,6 +28434,30 @@
             },
             "description": "`insufficient_scope` — the token lacks `media:write`."
           },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": 405,
+                  "error": "method_not_allowed",
+                  "message": "Use POST"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A verb other than `POST`. The `Allow` header names the one this path takes.",
+            "headers": {
+              "Allow": {
+                "description": "The verbs this path accepts.",
+                "schema": {
+                  "example": "POST",
+                  "type": "string"
+                }
+              }
+            }
+          },
           "412": {
             "$ref": "#/components/responses/ClientIdFailed"
           },
@@ -28261,12 +28506,12 @@
           {
             "label": "rewatch",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 854102,\n      \"watched_at\": \"2024-05-10T10:00:00Z\"\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 881580,\n      \"watched_at\": \"2024-05-10T10:00:00Z\"\n    }\n  ]\n}'"
           },
           {
             "label": "rewatch_too_soon",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 854102,\n      \"watched_at\": \"2024-05-02T10:00:00Z\"\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 881580,\n      \"watched_at\": \"2024-05-02T10:00:00Z\"\n    }\n  ]\n}'"
           }
         ],
         "x-mint": {
@@ -28396,7 +28641,6 @@
                               },
                               "memo": "",
                               "title": "Fleabag",
-                              "type": "show",
                               "year": 2016
                             }
                           }
@@ -28419,7 +28663,6 @@
                             },
                             "memo": "a\n\n\nb",
                             "title": "Fleabag",
-                            "type": "show",
                             "year": 2016
                           }
                         }
@@ -28460,7 +28703,6 @@
                                 "text": "Only for me"
                               },
                               "title": "Fleabag",
-                              "type": "show",
                               "year": 2016
                             }
                           }
@@ -28489,7 +28731,6 @@
                               },
                               "memo": "Rewatch with subtitles",
                               "title": "Fleabag",
-                              "type": "show",
                               "year": 2016
                             }
                           }
@@ -28548,6 +28789,30 @@
               }
             },
             "description": "`insufficient_scope` — the token lacks `media:write`."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": 405,
+                  "error": "method_not_allowed",
+                  "message": "Use POST"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A verb other than `POST`. The `Allow` header names the one this path takes.",
+            "headers": {
+              "Allow": {
+                "description": "The verbs this path accepts.",
+                "schema": {
+                  "example": "POST",
+                  "type": "string"
+                }
+              }
+            }
           },
           "412": {
             "$ref": "#/components/responses/ClientIdFailed"
@@ -29100,6 +29365,30 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": 405,
+                  "error": "method_not_allowed",
+                  "message": "Use POST"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A verb other than `POST`. The `Allow` header names the one this path takes.",
+            "headers": {
+              "Allow": {
+                "description": "The verbs this path accepts.",
+                "schema": {
+                  "example": "POST",
+                  "type": "string"
+                }
+              }
+            }
           },
           "412": {
             "$ref": "#/components/responses/ClientIdFailed"
@@ -32083,6 +32372,14 @@
                           "year": 2010
                         }
                       ],
+                      "users_stats": {
+                        "completed": 64002,
+                        "dropped": 1368,
+                        "hold": 571,
+                        "plan_to_watch": 28050,
+                        "total": 133012,
+                        "watching": 39021
+                      },
                       "year": 2011,
                       "year_start_end": "2011-2019"
                     }
@@ -32128,6 +32425,14 @@
                       "title": "The Walking Dead",
                       "total_episodes": 177,
                       "type": "show",
+                      "users_stats": {
+                        "completed": 18569,
+                        "dropped": 5532,
+                        "hold": 1348,
+                        "plan_to_watch": 24801,
+                        "total": 98467,
+                        "watching": 48217
+                      },
                       "year": 2010,
                       "year_start_end": "2010-2022"
                     }

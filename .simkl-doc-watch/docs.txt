@@ -5310,6 +5310,8 @@ The list holds one media type. A title of another type is not added; it comes ba
 
 The owner, or a collaborator with `add` (new titles), `rearrange` (moving titles already there, with `user_position` or `allow_reorder`), `public_notes` and `edit_private_notes` (notes). Auto lists take no titles (`400 list_error`). Plan limits apply to the **owner's** plan: 2,000 titles per list on PRO, 10,000 on VIP (`403 max_items`), and a total across all lists (`403 max_items_total`).
 
+**Don't add titles to recommendation lists.** Simkl builds and refreshes them for the user; treat them as read-only. To pick the lists an "Add to list" menu should offer, see [Which lists to offer](/api-reference/simkl/get-list#which-lists-to-offer).
+
 # Add Ratings
 Source: https://api.simkl.org/api-reference/simkl/add-ratings
 
@@ -6516,6 +6518,27 @@ The tier check runs before the list is looked up, so for a free or anonymous cal
 
 Sorts that depend on a viewer's own watch data resolve against the **list owner**, not the caller, so the same list looks the same to everyone and stays shareable.
 
+<a id="which-lists-to-offer" />
+
+### Which lists to offer in an "Add to list" menu
+
+This response does not say what the signed-in user may do with the list. Build an "Add to list" menu from
+[`GET /lists/user/{userId}`](/api-reference/simkl/get-user-lists) for the signed-in user, with `collaborants=true`, and
+offer a list only when **all three** hold:
+
+| Check | Offer the list when |
+|---|---|
+| `permissions` | Contains `full` or `add`. (A "Remove from list" action needs `full` or `delete`.) |
+| `type` | Is **not** `recommendations` and **not** `auto`. |
+| `media_type` | Matches the title: `movies` for a movie, `tv` for a show, `anime` for an anime. A title of another type is not added — it comes back in `wrong_type`. |
+
+`permissions` alone is not enough: it is `["full"]` on **every** list the user owns, recommendation and auto lists included.
+
+**Recommendation lists are not editable.** Simkl builds and refreshes them for the user, so show them read-only: no add,
+remove, reorder, rename or delete. **Auto lists** take their titles from saved Discover rules — adding to one is refused
+with `400 list_error`. **Favorites** have their own action, a heart that calls
+[`POST /lists/favorites`](/api-reference/simkl/add-favorites), rather than a menu entry.
+
 ### When to call this
 
 **Do not poll this endpoint on a timer.** `GET /sync/activities` carries a
@@ -6980,7 +7003,7 @@ Returns the custom lists belonging to one user, with pagination.
 
 **Beta.** The shape may still change; this page is updated when it does.
 
-Viewing your own account returns your private and unlisted lists too, and adds a `pinned` flag to each one. Viewing someone else's returns only what they have made visible, and has no `pinned` field.
+Viewing your own account returns your private and unlisted lists too, and adds `pinned` and `permissions` to each one — `permissions` says what you may do with the list. Viewing someone else's returns only what they have made visible, without either field.
 
 ### Requires a PRO or VIP account
 
@@ -8177,7 +8200,7 @@ Changes a list's details. **Send only what changes** — keys you leave out are 
 
 **Who may edit.** The owner, or a collaborator with the permission for each key sent: `name` needs `title`, `privacy` → `privacy`, `description` → `description`, `note` → `edit_private_notes`, `display_number` → `list_type` or `add`, `sort` → `default_sort`, `tags` → `public_tags`, `private_tags` → `private_tags`, `collaborators` → `full`. A missing permission is `403 no_access` naming the key.
 
-**List types.** A recommendation list keeps its name and takes no collaborators; a favorite list takes no collaborators; an auto list keeps its own sort. Each is `400 list_error`.
+**List types.** A recommendation list keeps its name and takes no collaborators; a favorite list takes no collaborators; an auto list keeps its own sort. Each is `400 list_error`. **Treat recommendation lists as read-only:** Simkl builds and refreshes them, so don't offer rename, edit or delete on them — see [Which lists to offer](/api-reference/simkl/get-list#which-lists-to-offer).
 
 **Activity.** Any change moves `custom_lists` in [`/sync/activities`](/api-reference/simkl/get-activities); an edit that changes nothing does not. Save the new timestamps after writing, so your next check does not refetch the list you just changed — see [Syncing lists from a background service](/guides/custom-lists#syncing-lists-from-a-service).
 
@@ -12388,6 +12411,24 @@ For broader Simkl product news — apps, features, releases — follow [**@Simkl
 
 Use the **filter** in the right rail to narrow this changelog by tag.
 
+**2026-11-28**
+
+List permissions, list counts on titles, POST-only history routes
+
+Improvement
+
+**What the user may do with each list**
+
+On your own account, [`GET /lists/user/{userId}`](/api-reference/simkl/get-user-lists) now gives every list a `permissions` array next to `pinned`: `["full"]` on a list the user owns, exactly what the owner granted on one they collaborate on (`[]` when read-only), and `[]` on one they only follow. Offer "Add to this list" when it contains `full` or `add`, and "Remove" when it contains `full` or `delete` — see [Read a custom list](/guides/custom-lists#read-a-custom-list).
+
+**How many users have each title in each list**
+
+[`GET /movies/{id}`](/api-reference/simkl/get-movie), [`/tv/{id}`](/api-reference/simkl/get-tv-show) and [`/anime/{id}`](/api-reference/simkl/get-anime) return `users_stats`: how many Simkl users have the title in Watching, Plan to Watch, Completed, On Hold and Dropped, plus `total` — the counts on its simkl.com page. Movies have no Watching or On Hold. `completed` is `null` while a title is airing or not yet out, and `total` adds up only the counts that are not `null`. The counts can be up to 2 days old: the response is cached on Cloudflare for up to 2 days, and refreshed sooner when the title or its episodes are updated.
+
+Breaking change
+
+* **`/sync/history` and its sub-routes answer any verb other than `POST` with `405 method_not_allowed`** and `Allow: POST` — [`/sync/history`](/api-reference/simkl/add-to-history), `/remove`, `/edit-dates` and `/edit-memos`, with or without a trailing slash. There is no `GET` for watch history; read it with [`GET /sync/all-items`](/api-reference/simkl/get-all-items).
+
 **2026-11-27**
 
 Edit watch dates and memos, title logos
@@ -13581,7 +13622,7 @@ Note it is a `403`, not a `401` — the request authenticated fine, it just is n
 
 ### Method Not Allowed
 
-`405` — The path exists but not with that verb. Returned by the [Custom Lists](/guides/custom-lists#edit-a-custom-list) routes, with an `Allow` header naming the verbs the path takes.
+`405` — The path exists but not with that verb. Returned by the [Custom Lists](/guides/custom-lists#edit-a-custom-list) routes and by [`/sync/history`](/api-reference/simkl/add-to-history) and its sub-routes (`/remove`, `/edit-dates`, `/edit-memos`, which take only `POST`), with an `Allow` header naming the verbs the path takes.
 
 ```http theme={"theme":{"light":"github-light","dark":"vesper"}}
 HTTP/1.1 405 Method Not Allowed
@@ -16194,7 +16235,7 @@ They are **distinct from the [five-status Watchlist](/conventions/list-statuses)
 
 > [card] [GET /lists/user/\{userId}](/api-reference/simkl/get-user-lists)
 >
-> Every list belonging to one user, paginated. Another user's account returns their public lists; your own additionally returns unlisted and private ones, plus a `pinned` flag.
+> Every list belonging to one user, paginated. Another user's account returns their public lists; your own additionally returns unlisted and private ones, plus `pinned` and `permissions`.
 
 > [card] [GET /lists/\{id}](/api-reference/simkl/get-list)
 >
@@ -16235,7 +16276,11 @@ Shown abbreviated — each list also carries `description`, `display_number`, `u
 
 **A list's size is `counts.items`, not `total_items`.** The `total_items` at the top level belongs to the `pagination` object and counts *lists* on this page, not titles inside them.
 
-Viewing your own account adds a `pinned` flag to every entry and includes your private and unlisted lists.
+Viewing your own account adds `pinned` and `permissions` to every entry and includes your private and unlisted lists.
+
+**`permissions` says what the user may do with each list** — the same names the owner grants in `collaborators[].permissions`. It is `["full"]` on a list they own, exactly what the owner granted on a list they collaborate on (`[]` for a read-only collaborator), and `[]` on a list they only follow. Use it to decide which actions to offer: show **"Add to this list"** when it contains `full` or `add`, and **"Remove from this list"** when it contains `full` or `delete`.
+
+**Check `type` and `media_type` as well.** `permissions` is `["full"]` on every list the user owns — recommendation and auto lists included — so an "Add to list" menu should also leave out `recommendations` and `auto` lists, and show only lists whose `media_type` matches the title. **Recommendation lists are not editable:** Simkl builds and refreshes them, so show them read-only. Favorites have their own heart action ([`POST /lists/favorites`](/api-reference/simkl/add-favorites)). Full checklist: [Which lists to offer](/api-reference/simkl/get-list#which-lists-to-offer).
 
 **Every entry says how the user relates to it, in `role`:** `owner`, `collaborator` or `follower`. By default you only get lists they own; add `followed=true` and `collaborants=true` to include the others. Followed and collaborated lists both carry someone else's `user`, so `role` is the way to tell them apart — for a "Your lists / Following / Shared with you" layout, group on it.
 
@@ -16413,7 +16458,7 @@ Moving titles that are already on the list needs the `rearrange` permission from
 
 ### Collaborators and list types
 
-Collaborators are set on [`POST /lists/{id}`](/api-reference/simkl/update-list) as `[{"user": 1234, "permissions": ["add", "rearrange"]}]` — the full set, up to 10. Adding someone needs a **VIP** account, and you must follow them on Simkl. Each change a collaborator makes needs its own permission (`title`, `privacy`, `add`, `delete`, `rearrange`, `public_notes` and so on — the [full list](/api-reference/simkl/update-list) is on the endpoint page); without it they get `403 no_access` naming what is missing. Deleting a list or managing collaborators needs `full`.
+Collaborators are set on [`POST /lists/{id}`](/api-reference/simkl/update-list) as `[{"user": 1234, "permissions": ["add", "rearrange"]}]` — the full set, up to 10. Adding someone needs a **VIP** account, and you must follow them on Simkl. Each change a collaborator makes needs its own permission (`title`, `privacy`, `add`, `delete`, `rearrange`, `public_notes` and so on — the [full list](/api-reference/simkl/update-list) is on the endpoint page); without it they get `403 no_access` naming what is missing. Deleting a list or managing collaborators needs `full`. On the collaborator's side, their own [`GET /lists/user/{userId}?collaborants=true`](/api-reference/simkl/get-user-lists) lists what they were granted in each list's `permissions`, so an app can hide the actions they don't have.
 
 | List `type` | What the API refuses (`400 list_error`) |
 | - | - |
@@ -20397,7 +20442,7 @@ r = requests.get(
 print(r.json())
 ```
 
-You'll get back a JSON object with the full record — `title`, `year`, `ids`, `overview`, `genres`, `ratings`, `poster`, `fanart`, `logo`, `trailers`, `users_recommendations`, `similar`, and more. Summary endpoints (`/movies/:id`, `/tv/:id`, `/anime/:id`, plus the `/episodes/:id` variants) return this rich shape by default — no `?extended=full` needed. If anything errors out, [Errors and status codes](/conventions/errors) lists every code with cause / fix — `412` typically means a typo in `client_id`.
+You'll get back a JSON object with the full record — `title`, `year`, `ids`, `overview`, `genres`, `ratings`, `poster`, `fanart`, `logo`, `trailers`, `users_stats`, `users_recommendations`, `similar`, and more. Summary endpoints (`/movies/:id`, `/tv/:id`, `/anime/:id`, plus the `/episodes/:id` variants) return this rich shape by default — no `?extended=full` needed. If anything errors out, [Errors and status codes](/conventions/errors) lists every code with cause / fix — `412` typically means a typo in `client_id`.
 
 ## 3. Pick an authentication flow
 
