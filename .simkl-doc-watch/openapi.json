@@ -2914,11 +2914,27 @@
             "type": "array"
           },
           "status": {
-            "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values). Production lifecycle bucket. **Closed set** of three values; the value is computed from the catalog's `Status` column plus the next-release timestamp at request time:\n\n- `tba` — air date is in the future (next-release timestamp > now)\n- `ended` — catalog status is `Ended`\n- `airing` — everything else (currently releasing, ongoing, hiatus)\n\nNote this is the **detail-endpoint** status. Listing endpoints (/anime/airing, /anime/best, etc.) use a wider enum from `::` (`returning series`, `ongoing`, `released`, `canceled`, `planned`, `in production`, `post production`, `rumored`, `upcoming`) — different shape, document separately.",
+            "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values). Production lifecycle bucket. **Closed set** of three values, worked out at request time:\n\n- `tba` — the first air date is still in the future, or the show is listed as upcoming\n- `ended` — the show has ended\n- `airing` — everything else (currently releasing, ongoing, on a break)\n\nFor a finer label, such as *in production* before the premiere or *canceled* after the end, read `status_additional`.\n\nNote this is the **detail-endpoint** status. Listing endpoints (/anime/airing, /anime/best, etc.) use a wider set of values (`returning series`, `ongoing`, `released`, `canceled`, `planned`, `in production`, `post production`, `rumored`, `upcoming`).",
             "enum": [
               "tba",
               "ended",
               "airing",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status_additional": {
+            "description": "Type 4 null — no extra label applies to the show right now. See [Null and missing values](/conventions/null-values). The extra label simkl.com shows next to the status. `status` keeps its three values; this adds detail:\n\n- **Before the premiere** (no first air date yet, or one still in the future): `rumored`, `planned`, `pilot`, `in production`, `post production` or `canceled`.\n- **After the end** (`status` is `ended`): only `canceled`, for a show that was cut short rather than concluded.\n\n`null` in every other case, including every show that has premiered and is still running. The values contain spaces and are lower case; capitalise them for display.",
+            "enum": [
+              "rumored",
+              "planned",
+              "pilot",
+              "in production",
+              "post production",
+              "canceled",
               null
             ],
             "type": [
@@ -8874,11 +8890,27 @@
             "type": "array"
           },
           "status": {
-            "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values). Production lifecycle bucket. **Closed set** of three values; the value is computed from the catalog's `Status` column plus the next-release timestamp at request time:\n\n- `tba` — air date is in the future (next-release timestamp > now)\n- `ended` — catalog status is `Ended`\n- `airing` — everything else (currently releasing, ongoing, hiatus)\n\nNote this is the **detail-endpoint** status. Listing endpoints (/anime/airing, /anime/best, etc.) use a wider enum from `::` (`returning series`, `ongoing`, `released`, `canceled`, `planned`, `in production`, `post production`, `rumored`, `upcoming`) — different shape, document separately.",
+            "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values). Production lifecycle bucket. **Closed set** of three values, worked out at request time:\n\n- `tba` — the first air date is still in the future, or the show is listed as upcoming\n- `ended` — the show has ended\n- `airing` — everything else (currently releasing, ongoing, on a break)\n\nFor a finer label, such as *in production* before the premiere or *canceled* after the end, read `status_additional`.\n\nNote this is the **detail-endpoint** status. Listing endpoints (/anime/airing, /anime/best, etc.) use a wider set of values (`returning series`, `ongoing`, `released`, `canceled`, `planned`, `in production`, `post production`, `rumored`, `upcoming`).",
             "enum": [
               "tba",
               "ended",
               "airing",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status_additional": {
+            "description": "Type 4 null — no extra label applies to the show right now. See [Null and missing values](/conventions/null-values). The extra label simkl.com shows next to the status. `status` keeps its three values; this adds detail:\n\n- **Before the premiere** (no first air date yet, or one still in the future): `rumored`, `planned`, `pilot`, `in production`, `post production` or `canceled`.\n- **After the end** (`status` is `ended`): only `canceled`, for a show that was cut short rather than concluded.\n\n`null` in every other case, including every show that has premiered and is still running. The values contain spaces and are lower case; capitalise them for display.",
+            "enum": [
+              "rumored",
+              "planned",
+              "pilot",
+              "in production",
+              "post production",
+              "canceled",
               null
             ],
             "type": [
@@ -9518,6 +9550,140 @@
             },
             "type": "object"
           },
+          "preferences": {
+            "description": "Choices the user made in their [simkl.com settings](https://simkl.com/settings/), for your app to apply too. Every key is always present; a user who has never changed a setting gets the defaults.",
+            "properties": {
+              "dashboard": {
+                "description": "Settings for the user's simkl.com dashboard.",
+                "properties": {
+                  "my_list": {
+                    "description": "The **My List** row: missed episodes from Watching, plus new premieres and movie releases from Plan to Watch. Use these keys if your app has a \"what to watch next\" row like it.",
+                    "properties": {
+                      "premieres_days": {
+                        "default": 14,
+                        "description": "How many days new premieres (S01E01) and movie releases from Plan to Watch stay in My List after they come out. `0` leaves them out; `-1` keeps them with no time limit.",
+                        "maximum": 14,
+                        "minimum": -1,
+                        "type": "integer"
+                      },
+                      "sort": {
+                        "default": "last_aired",
+                        "description": "`last_aired`: by when each show's latest episode aired. `last_watched`: by when the user last watched an episode.",
+                        "enum": [
+                          "last_aired",
+                          "last_watched"
+                        ],
+                        "type": "string"
+                      },
+                      "up_next_when_empty": {
+                        "default": true,
+                        "description": "`true`: once everything in My List is watched, show Up Next instead, the already-released titles from Plan to Watch, by release date. `false` leaves the row empty.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "premieres_days",
+                      "sort",
+                      "up_next_when_empty"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "my_list"
+                ],
+                "type": "object"
+              },
+              "default_watched_date": {
+                "description": "Which date to save when the user marks a show, anime or movie as watched. `ask`: ask the user. `now`: the current date. `released`: the episode's air date or the movie's release date. `unknown`: no date (send `1970-01-01T00:00:01Z`, the [\"Very long time ago\"](/conventions/dates#very-long-time-ago) placeholder).",
+                "properties": {
+                  "anime": {
+                    "default": "ask",
+                    "description": "For anime episodes, series and movies.",
+                    "enum": [
+                      "ask",
+                      "now",
+                      "released",
+                      "unknown"
+                    ],
+                    "type": "string"
+                  },
+                  "movies": {
+                    "default": "ask",
+                    "description": "For movies.",
+                    "enum": [
+                      "ask",
+                      "now",
+                      "released",
+                      "unknown"
+                    ],
+                    "type": "string"
+                  },
+                  "tv": {
+                    "default": "ask",
+                    "description": "For TV episodes and shows.",
+                    "enum": [
+                      "ask",
+                      "now",
+                      "released",
+                      "unknown"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tv",
+                  "anime",
+                  "movies"
+                ],
+                "type": "object"
+              },
+              "hide_anime": {
+                "default": false,
+                "description": "`true` when the user doesn't watch anime and has hidden it across simkl.com. Hide anime sections, lists and suggestions.",
+                "type": "boolean"
+              },
+              "spoilers": {
+                "description": "Spoiler protection for episodes the user hasn't watched yet.",
+                "properties": {
+                  "hide_episode_descriptions": {
+                    "default": false,
+                    "description": "`true`: hide the descriptions of episodes the user hasn't watched yet.",
+                    "type": "boolean"
+                  },
+                  "hide_episode_images": {
+                    "default": false,
+                    "description": "`true`: blur the images of episodes the user hasn't watched yet.",
+                    "type": "boolean"
+                  },
+                  "hide_episode_titles": {
+                    "default": false,
+                    "description": "`true`: hide the titles of episodes the user hasn't watched yet.",
+                    "type": "boolean"
+                  },
+                  "hide_ratings": {
+                    "default": false,
+                    "description": "`true`: hide the Simkl and IMDb ratings on a show or movie page until the user has started watching it.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "hide_episode_images",
+                  "hide_episode_titles",
+                  "hide_episode_descriptions",
+                  "hide_ratings"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "hide_anime",
+              "spoilers",
+              "default_watched_date",
+              "dashboard"
+            ],
+            "type": "object"
+          },
           "user": {
             "properties": {
               "age": {
@@ -9553,6 +9719,11 @@
             "type": "object"
           }
         },
+        "required": [
+          "user",
+          "account",
+          "preferences"
+        ],
         "type": "object"
       },
       "UserStats": {
@@ -10894,6 +11065,7 @@
                       "runtime": 25,
                       "season_name_year": "Fall 2006",
                       "status": "ended",
+                      "status_additional": null,
                       "studios": [
                         {
                           "name": "Madhouse"
@@ -11102,6 +11274,7 @@
                         }
                       ],
                       "status": "ended",
+                      "status_additional": null,
                       "studios": [
                         {
                           "name": "ufotable"
@@ -32285,6 +32458,7 @@
                         }
                       ],
                       "status": "ended",
+                      "status_additional": null,
                       "title": "Game of Thrones",
                       "total_episodes": 73,
                       "trailers": [
@@ -32422,6 +32596,7 @@
                       },
                       "runtime": 43,
                       "status": "ended",
+                      "status_additional": null,
                       "title": "The Walking Dead",
                       "total_episodes": 177,
                       "type": "show",
@@ -32672,7 +32847,7 @@
     },
     "/users/settings": {
       "get": {
-        "description": "Returns the authenticated user's profile (name, avatar, bio, location, age) and account settings (timezone, plan type).\n\n#### Response shape\n\n```json\n{\n  \"user\": {\n    \"name\": \"username\",\n    \"joined_at\": \"2018-01-15T00:00:00Z\",\n    \"gender\": \"Male\",\n    \"avatar\": \"https://simkl.in/avatars/.../user_100.jpg\",\n    \"bio\": \"I like anime.\",\n    \"loc\": \"Spain\",\n    \"age\": 28\n  },\n  \"account\": {\n    \"id\": 12345,\n    \"timezone\": \"Europe/Madrid\",\n    \"type\": \"vip\"\n  }\n}\n```\n\n`account.type` is one of `free`, `pro`, `vip`. Fields like `gender` are blank if the user disabled them in their privacy settings.\n\n#### When to refetch\n\nUser settings are **set-and-forget** in practice — most users configure their timezone / date format / privacy preferences once and never touch them again. **Don't refetch on a timer or on every app launch / wake from background.** Instead, gate the refetch on [`/sync/activities`](/api-reference/simkl/get-activities), which returns a `settings.all` timestamp that bumps when the user changes any account-level preference. Refetch only when that timestamp moves since the value you saved last time. Most launches will do **zero** extra calls. Full pattern + code example at [Dates and timezones → User timezone preference](/conventions/dates#user-timezone-preference).",
+        "description": "Returns the signed-in user's profile (name, avatar, bio, location, age), account settings (id, timezone, plan type, anime title language) and the `preferences` they chose in their [simkl.com settings](https://simkl.com/settings/).\n\n#### Response shape\n\n```json\n{\n  \"user\": {\n    \"name\": \"jane_doe\",\n    \"joined_at\": \"2018-06-12T14:23:08.000Z\",\n    \"gender\": \"female\",\n    \"avatar\": \"https://simkl.in/avatars/12/12345678abcdef9/user_100.jpg\",\n    \"bio\": \"Big into sci-fi shows and slice-of-life anime.\",\n    \"loc\": \"Lisbon, Portugal\",\n    \"age\": \"27 years\"\n  },\n  \"account\": {\n    \"id\": 12345,\n    \"timezone\": \"Europe/Lisbon\",\n    \"type\": \"free\",\n    \"anime_title_language\": \"en\"\n  },\n  \"preferences\": {\n    \"hide_anime\": false,\n    \"spoilers\": {\n      \"hide_episode_images\": false,\n      \"hide_episode_titles\": false,\n      \"hide_episode_descriptions\": false,\n      \"hide_ratings\": false\n    },\n    \"default_watched_date\": {\n      \"tv\": \"ask\",\n      \"anime\": \"ask\",\n      \"movies\": \"ask\"\n    },\n    \"dashboard\": {\n      \"my_list\": {\n        \"premieres_days\": 14,\n        \"sort\": \"last_aired\",\n        \"up_next_when_empty\": true\n      }\n    }\n  }\n}\n```\n\n`account.type` is one of `free`, `pro`, `vip`. Fields like `gender` are blank if the user disabled them in their privacy settings.\n\n#### Preferences\n\n`preferences` holds the choices the user made in their simkl.com settings. Apply them in your app too, so it shows the user what simkl.com would. Every key is always present; a user who has never changed a setting gets the defaults below.\n\n| Key | Default | Meaning |\n| --- | --- | --- |\n| `hide_anime` | `false` | `true` when the user doesn't watch anime and has hidden it across simkl.com. Hide anime sections, lists and suggestions. |\n| `spoilers.hide_episode_images` | `false` | `true`: blur the images of episodes the user hasn't watched yet. |\n| `spoilers.hide_episode_titles` | `false` | `true`: hide the titles of episodes the user hasn't watched yet. |\n| `spoilers.hide_episode_descriptions` | `false` | `true`: hide the descriptions of episodes the user hasn't watched yet. |\n| `spoilers.hide_ratings` | `false` | `true`: hide the Simkl and IMDb ratings on a show or movie page until the user has started watching it. |\n| `default_watched_date.tv`, `.anime`, `.movies` | `ask` | Which date to save when the user marks a show, anime or movie as watched. See the next table. |\n| `dashboard.my_list.premieres_days` | `14` | How many days new premieres (S01E01) and movie releases from Plan to Watch stay in My List after they come out. `0` leaves them out; `-1` keeps them with no time limit. |\n| `dashboard.my_list.sort` | `last_aired` | Order of My List. `last_aired`: by when each show's latest episode aired. `last_watched`: by when the user last watched an episode. |\n| `dashboard.my_list.up_next_when_empty` | `true` | `true`: once everything in My List is watched, show Up Next instead, the already-released titles from Plan to Watch, by release date. `false` leaves the row empty. |\n\n**My List** is the \"what to watch next\" row on the simkl.com dashboard: missed episodes from Watching, plus new premieres and movie releases from Plan to Watch. Use the `dashboard.my_list` keys if your app has a row like it.\n\nThe `default_watched_date` values, and the `watched_at` that matches each one on [`POST /sync/history`](/api-reference/simkl/add-to-history):\n\n| Value | On simkl.com | `watched_at` to send |\n| --- | --- | --- |\n| `ask` | Asks when the user watched it | The date the user picks |\n| `now` | Saves the current date without asking | Leave it out, and the time of the request is used |\n| `released` | Saves the release date without asking | The episode's air date, or the movie's release date |\n| `unknown` | Saves no date, without asking | `1970-01-01T00:00:01Z`, the [\"Very long time ago\"](/conventions/dates#very-long-time-ago) placeholder |\n\n#### When to refetch\n\nUser settings are **set-and-forget** in practice — most users configure their timezone / date format / privacy preferences once and never touch them again. **Don't refetch on a timer or on every app launch / wake from background.** Instead, gate the refetch on [`/sync/activities`](/api-reference/simkl/get-activities), which returns a `settings.all` timestamp that bumps when the user changes any account-level preference. Refetch only when that timestamp moves since the value you saved last time. Most launches will do **zero** extra calls. Full pattern + code example at [Dates and timezones → User timezone preference](/conventions/dates#user-timezone-preference). `settings.all` also moves when the user changes any of the `preferences` on simkl.com.\n",
         "operationId": "get-users-settings",
         "parameters": [
           {
@@ -32698,6 +32873,27 @@
                     "id": 12345,
                     "timezone": "Europe/Lisbon",
                     "type": "free"
+                  },
+                  "preferences": {
+                    "dashboard": {
+                      "my_list": {
+                        "premieres_days": 14,
+                        "sort": "last_aired",
+                        "up_next_when_empty": true
+                      }
+                    },
+                    "default_watched_date": {
+                      "anime": "ask",
+                      "movies": "ask",
+                      "tv": "ask"
+                    },
+                    "hide_anime": false,
+                    "spoilers": {
+                      "hide_episode_descriptions": false,
+                      "hide_episode_images": false,
+                      "hide_episode_titles": false,
+                      "hide_ratings": false
+                    }
                   },
                   "user": {
                     "age": "27 years",

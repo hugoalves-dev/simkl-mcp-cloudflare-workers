@@ -179,7 +179,7 @@ Every endpoint Simkl exposes, grouped by category. Use this page as a skim/grep 
 | Method | Endpoint | Description |
 | - | - | - |
 | `GET` | [`/users/recently-watched-background/{user_id}`](/api-reference/simkl/get-recently-watched-image) | Auto-generated cover image (PNG) from a user's recently-watched titles. No auth. |
-| `GET` | [`/users/settings`](/api-reference/simkl/get-user-settings) | **Bearer.** The authenticated user's profile + privacy settings. |
+| `GET` | [`/users/settings`](/api-reference/simkl/get-user-settings) | **Bearer.** The authenticated user's profile, account settings and simkl.com preferences. |
 | `GET` | [`/users/{user_id}/stats`](/api-reference/simkl/get-user-stats) | **Bearer.** Aggregated watch-stats for a Simkl user. |
 
 ## Changes
@@ -7120,34 +7120,84 @@ The API is forgiving here and won't return a `400` when you pass something odd �
 Source: https://api.simkl.org/api-reference/simkl/get-user-settings
 
 /openapi.json get /users/settings
-Returns the authenticated user's profile (name, avatar, bio, location, age) and account settings (timezone, plan type).
+Returns the signed-in user's profile (name, avatar, bio, location, age), account settings (id, timezone, plan type, anime title language) and the `preferences` they chose in their [simkl.com settings](https://simkl.com/settings/).
 
 #### Response shape
 
 ```json
 {
   "user": {
-    "name": "username",
-    "joined_at": "2018-01-15T00:00:00Z",
-    "gender": "Male",
-    "avatar": "https://simkl.in/avatars/.../user_100.jpg",
-    "bio": "I like anime.",
-    "loc": "Spain",
-    "age": 28
+    "name": "jane_doe",
+    "joined_at": "2018-06-12T14:23:08.000Z",
+    "gender": "female",
+    "avatar": "https://simkl.in/avatars/12/12345678abcdef9/user_100.jpg",
+    "bio": "Big into sci-fi shows and slice-of-life anime.",
+    "loc": "Lisbon, Portugal",
+    "age": "27 years"
   },
   "account": {
     "id": 12345,
-    "timezone": "Europe/Madrid",
-    "type": "vip"
+    "timezone": "Europe/Lisbon",
+    "type": "free",
+    "anime_title_language": "en"
+  },
+  "preferences": {
+    "hide_anime": false,
+    "spoilers": {
+      "hide_episode_images": false,
+      "hide_episode_titles": false,
+      "hide_episode_descriptions": false,
+      "hide_ratings": false
+    },
+    "default_watched_date": {
+      "tv": "ask",
+      "anime": "ask",
+      "movies": "ask"
+    },
+    "dashboard": {
+      "my_list": {
+        "premieres_days": 14,
+        "sort": "last_aired",
+        "up_next_when_empty": true
+      }
+    }
   }
 }
 ```
 
 `account.type` is one of `free`, `pro`, `vip`. Fields like `gender` are blank if the user disabled them in their privacy settings.
 
+#### Preferences
+
+`preferences` holds the choices the user made in their simkl.com settings. Apply them in your app too, so it shows the user what simkl.com would. Every key is always present; a user who has never changed a setting gets the defaults below.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `hide_anime` | `false` | `true` when the user doesn't watch anime and has hidden it across simkl.com. Hide anime sections, lists and suggestions. |
+| `spoilers.hide_episode_images` | `false` | `true`: blur the images of episodes the user hasn't watched yet. |
+| `spoilers.hide_episode_titles` | `false` | `true`: hide the titles of episodes the user hasn't watched yet. |
+| `spoilers.hide_episode_descriptions` | `false` | `true`: hide the descriptions of episodes the user hasn't watched yet. |
+| `spoilers.hide_ratings` | `false` | `true`: hide the Simkl and IMDb ratings on a show or movie page until the user has started watching it. |
+| `default_watched_date.tv`, `.anime`, `.movies` | `ask` | Which date to save when the user marks a show, anime or movie as watched. See the next table. |
+| `dashboard.my_list.premieres_days` | `14` | How many days new premieres (S01E01) and movie releases from Plan to Watch stay in My List after they come out. `0` leaves them out; `-1` keeps them with no time limit. |
+| `dashboard.my_list.sort` | `last_aired` | Order of My List. `last_aired`: by when each show's latest episode aired. `last_watched`: by when the user last watched an episode. |
+| `dashboard.my_list.up_next_when_empty` | `true` | `true`: once everything in My List is watched, show Up Next instead, the already-released titles from Plan to Watch, by release date. `false` leaves the row empty. |
+
+**My List** is the "what to watch next" row on the simkl.com dashboard: missed episodes from Watching, plus new premieres and movie releases from Plan to Watch. Use the `dashboard.my_list` keys if your app has a row like it.
+
+The `default_watched_date` values, and the `watched_at` that matches each one on [`POST /sync/history`](/api-reference/simkl/add-to-history):
+
+| Value | On simkl.com | `watched_at` to send |
+| --- | --- | --- |
+| `ask` | Asks when the user watched it | The date the user picks |
+| `now` | Saves the current date without asking | Leave it out, and the time of the request is used |
+| `released` | Saves the release date without asking | The episode's air date, or the movie's release date |
+| `unknown` | Saves no date, without asking | `1970-01-01T00:00:01Z`, the ["Very long time ago"](/conventions/dates#very-long-time-ago) placeholder |
+
 #### When to refetch
 
-User settings are **set-and-forget** in practice — most users configure their timezone / date format / privacy preferences once and never touch them again. **Don't refetch on a timer or on every app launch / wake from background.** Instead, gate the refetch on [`/sync/activities`](/api-reference/simkl/get-activities), which returns a `settings.all` timestamp that bumps when the user changes any account-level preference. Refetch only when that timestamp moves since the value you saved last time. Most launches will do **zero** extra calls. Full pattern + code example at [Dates and timezones → User timezone preference](/conventions/dates#user-timezone-preference).
+User settings are **set-and-forget** in practice — most users configure their timezone / date format / privacy preferences once and never touch them again. **Don't refetch on a timer or on every app launch / wake from background.** Instead, gate the refetch on [`/sync/activities`](/api-reference/simkl/get-activities), which returns a `settings.all` timestamp that bumps when the user changes any account-level preference. Refetch only when that timestamp moves since the value you saved last time. Most launches will do **zero** extra calls. Full pattern + code example at [Dates and timezones → User timezone preference](/conventions/dates#user-timezone-preference). `settings.all` also moves when the user changes any of the `preferences` on simkl.com.
+
 
 # Get a user's watch statistics
 Source: https://api.simkl.org/api-reference/simkl/get-user-stats
@@ -11953,7 +12003,7 @@ Look up TV shows, browse what's airing or premiering, and pull episode lists.
 
 The TV API returns metadata about TV shows in Simkl's catalog. None of these endpoints require an OAuth `token` — a `client_id` is enough.
 
-The `status` field on a show can be `ended`, `tba`, or `airing`.
+The `status` field on a show can be `ended`, `tba`, or `airing`. `status_additional` adds a finer label where one applies, such as `in production` before the premiere or `canceled` after the end.
 
 ## Look up a show
 
@@ -12005,15 +12055,15 @@ Two static JSON resources on the CDN cover the most common "what's hot / what's 
 # About Users
 Source: https://api.simkl.org/api-reference/users
 
-Read public user data, fetch recently-watched art, and update user settings.
+Read public user data, fetch recently-watched art, and read the signed-in user's settings.
 
-Public user data is available via `GET` methods without an OAuth or PIN token — only a `client_id` is required. Endpoints that change user data (settings, stats writes) require an authenticated `token`.
+Public user data is available via `GET` methods without an OAuth or PIN token — only a `client_id` is required. `GET /users/settings` returns the signed-in user's own settings, so it requires an authenticated `token`.
 
 | Endpoint | What it does |
 | - | - |
 | `GET /users/recently-watched-background/{user_id}` | Returns the user's most-recently-watched show or movie with its title, large poster, and large fanart. Useful for wallpaper apps or "now watching" widgets. |
 | `GET /users/{user_id}/stats` | Returns aggregate watch statistics for the user. |
-| `GET /users/settings` | Returns the authenticated user's profile and account settings. |
+| `GET /users/settings` | Returns the authenticated user's profile, account settings and the preferences they chose on simkl.com (spoiler hiding, hiding anime, default watched date, My List). |
 
 > [!NOTE]
 >
@@ -12410,6 +12460,16 @@ What's new across the Simkl API and these docs.
 For broader Simkl product news — apps, features, releases — follow [**@Simkl**](https://twitter.com/Simkl) on X.
 
 Use the **filter** in the right rail to narrow this changelog by tag.
+
+**2026-11-29**
+
+Finer show status
+
+Improvement
+
+**`status_additional` on shows and anime**
+
+[`GET /tv/{id}`](/api-reference/simkl/get-tv-show) and [`/anime/{id}`](/api-reference/simkl/get-anime) return `status_additional` right after `status`: the extra label simkl.com shows next to the status. Before the premiere it can be `rumored`, `planned`, `pilot`, `in production`, `post production` or `canceled`; on an ended show it is `canceled` when the show was cut short. It is `null` otherwise, including for every show that has premiered and is still running. `status` keeps its three values.
 
 **2026-11-28**
 
@@ -13274,7 +13334,7 @@ That way most launches do **zero** extra calls (the activities check is the chea
 
 > [!NOTE]
 >
-> The simkl.com settings UI also lets the user pick a **date format** (e.g. `MM/DD/YYYY`) and a **time format** (12-hour AM/PM vs 24-hour). Those preferences are **not currently exposed** by `GET /users/settings` — only `account.timezone` and `account.type` come back. Until they're added to the API, render dates and times using the device's locale conventions (e.g. `'en-US'` for AM/PM, `'en-GB'` for 24-hour) inside the user's profile timezone.
+> The simkl.com settings UI also lets the user pick a **date format** (e.g. `MM/DD/YYYY`) and a **time format** (12-hour AM/PM vs 24-hour). Those two preferences are **not currently exposed** by `GET /users/settings`; only `account.timezone` is. Until they're added to the API, render dates and times using the device's locale conventions (e.g. `'en-US'` for AM/PM, `'en-GB'` for 24-hour) inside the user's profile timezone.
 
 ## "Very long time ago" placeholder
 
@@ -14928,6 +14988,7 @@ for m in r.json()['movies']:
 | [`GET /tv/{id}`](/api-reference/simkl/get-tv-show), [`/anime/{id}`](/api-reference/simkl/get-anime) | `network` | Mirrored from the upstream TVDB record. `null` when TVDB has no network on file (mostly recent anime). |
 | [`GET /tv/{id}`](/api-reference/simkl/get-tv-show), [`/anime/{id}`](/api-reference/simkl/get-anime) | `airs` | Recurring schedule not on file (older shows, anime films) |
 | [`GET /tv/{id}`](/api-reference/simkl/get-tv-show), [`/anime/{id}`](/api-reference/simkl/get-anime) | `status` | Catalog `Status` column blank — rare; status is normally one of `tba`, `ended`, `airing` |
+| [`GET /tv/{id}`](/api-reference/simkl/get-tv-show), [`/anime/{id}`](/api-reference/simkl/get-anime) | `status_additional` | No extra label applies: always for a show that has premiered and is still running, and for an ended show that was not canceled |
 | Catalog endpoints | `runtime` | Runtime not tracked |
 
 > [!NOTE]
@@ -15100,7 +15161,7 @@ endpoint so a single parsing path can handle them all.
 | `GET /ratings` | bad params, no id | **200** | `null` | **Top-level null.** |
 | `GET /ratings` | unknown imdb id | **200** | `null` | Same. |
 | `GET /ratings/{type}` | missing `user_watchlist` param | **200** | `null` | Same — even WITHOUT a Bearer token (auth gate is on the param). |
-| `GET /users/settings` | normal | 200 | `object{user, account, connections}` | Always a populated object for the authed user. |
+| `GET /users/settings` | normal | 200 | `object{user, account, preferences}` | Always a populated object for the authed user. |
 | `GET /users/{user_id}/stats` | unknown `user_id` | **200** | `object{...}` w/ zero stats | Returns a zero-counts record, NOT 404. (Cross-account access intentional.) |
 | `GET /users/recently-watched-background/{user_id}` | numeric unknown user | **200** | `null` | **Top-level null** for a numeric-but-unknown id. |
 | `GET /users/recently-watched-background/{user_id}` | non-numeric user_id | 404 | `{error: "user_id_failed", code: 404}` | JSON error envelope. |
@@ -18956,7 +19017,7 @@ The flags below shape what `/sync/all-items` returns and what `/sync/history` do
 | `anime_type=movies` | `GET /sync/all-items` | Restrict the `anime` results to the anime-movie subtype. **`movies` is the only accepted value** — it's a subtype filter, not a full type selector. (The per-item `anime_type` *response* field carries the full vocabulary: `tv`, `movie`, `ova`, `ona`, `special`, `music video`.) |
 | `language=en` | `GET /sync/all-items` | Force English titles instead of the user's profile language. |
 | `skip_auto_watching=yes` | `POST /sync/history` | Suppresses the implicit episode auto-fill that happens when you POST a show without `seasons`/`episodes`. Use when your client manages episode-level state itself. |
-| `allow_rewatch=yes` | `POST /sync/history`, `GET /sync/all-items` | Opt into rewatch tracking. On `POST /sync/history`, recording a watch on an already-Completed item creates a separate rewatch session instead of being a no-op. On `GET /sync/all-items`, any item with saved rewatch sessions appears multiple times — its normal entry, plus one extra entry per rewatch session. **Simkl PRO / VIP only** — non-PRO callers see no effect even with the flag set. Gate the flag on `account.type` from [`POST /users/settings`](/api-reference/simkl/get-user-settings); cache the value and refetch only when `activities.settings.all` bumps. See [Rewatches guide → PRO / VIP gate](/guides/rewatches#) for the full pattern. |
+| `allow_rewatch=yes` | `POST /sync/history`, `GET /sync/all-items` | Opt into rewatch tracking. On `POST /sync/history`, recording a watch on an already-Completed item creates a separate rewatch session instead of being a no-op. On `GET /sync/all-items`, any item with saved rewatch sessions appears multiple times — its normal entry, plus one extra entry per rewatch session. **Simkl PRO / VIP only** — non-PRO callers see no effect even with the flag set. Gate the flag on `account.type` from [`GET /users/settings`](/api-reference/simkl/get-user-settings); cache the value and refetch only when `activities.settings.all` bumps. See [Rewatches guide → PRO / VIP gate](/guides/rewatches#) for the full pattern. |
 
 > [!TIP]
 >
@@ -19072,7 +19133,7 @@ Response shape:
 }
 ```
 
-(Movies skip `watching` and `hold` — see [Watchlist statuses](/conventions/list-statuses). `custom_lists.lists` is covered [below](#custom-lists-have-their-own-timestamps) — note it is nested one level deeper than the other blocks. The `settings` block bumps when the user changes their profile timezone, date / time format, or any other account-level preference — gate `POST /users/settings` re-fetches on `settings.all`, see [Dates and timezones → User timezone preference](/conventions/dates#user-timezone-preference).)
+(Movies skip `watching` and `hold` — see [Watchlist statuses](/conventions/list-statuses). `custom_lists.lists` is covered [below](#custom-lists-have-their-own-timestamps) — note it is nested one level deeper than the other blocks. The `settings` block bumps when the user changes their profile timezone, date / time format, or any other account-level preference — gate `GET /users/settings` re-fetches on `settings.all`, see [Dates and timezones → User timezone preference](/conventions/dates#user-timezone-preference).)
 
 This response is your **new snapshot**. Keep it in memory: you save it at the end of this loop, and only if every fetch in between succeeds.
 
@@ -19092,7 +19153,7 @@ Compare each bucket with the same bucket in your saved snapshot, and call only t
 | `removed_from_list` | `/sync/all-items?extended=simkl_ids_only`, then diff it against your cache — see [Detecting deletions](#detecting-deletions) |
 | `rated_at` | `/sync/ratings/{type}?date_from=…` with **no** rating segment — only when `rated_at` moved, never on every sync. See [Ratings come in their own delta](#ratings-delta) |
 | `playback` | [`/sync/playback`](/api-reference/simkl/get-playback-sessions-all) |
-| `settings.all` | [`POST /users/settings`](/api-reference/simkl/get-user-settings) |
+| `settings.all` | [`GET /users/settings`](/api-reference/simkl/get-user-settings) |
 | `custom_lists.lists.*` | The Custom Lists endpoints — see [Custom Lists have their own timestamps](#custom-lists-have-their-own-timestamps) |
 
 (Apps with an older `client_id` see `notinteresting` where this table says `dropped` — see [Watchlist statuses](/conventions/list-statuses).)
@@ -19557,7 +19618,7 @@ Real users do unusual things, clients have bugs, and networks drop. The behaviou
 >
 > **Limits to plan for:**
 >
-> * **Plan gate.** Only Simkl PRO / VIP accounts record rewatches. Free-tier callers get no rewatch even with `?allow_rewatch=yes` — silently, with no `rewatch_id` in the response. Check `account.type` from [`POST /users/settings`](/api-reference/simkl/get-user-settings) at sign-in, cache it, and refetch only when `activities.settings.all` bumps — that timestamp moves on plan upgrades / downgrades and any other profile update. Don't fire `?allow_rewatch=yes` from a free-tier client; the request consumes a rate-limit slot regardless.
+> * **Plan gate.** Only Simkl PRO / VIP accounts record rewatches. Free-tier callers get no rewatch even with `?allow_rewatch=yes` — silently, with no `rewatch_id` in the response. Check `account.type` from [`GET /users/settings`](/api-reference/simkl/get-user-settings) at sign-in, cache it, and refetch only when `activities.settings.all` bumps — that timestamp moves on plan upgrades / downgrades and any other profile update. Don't fire `?allow_rewatch=yes` from a free-tier client; the request consumes a rate-limit slot regardless.
 >
 > * **Up to 50 rewatches per item** (movie, show, or anime).
 >
