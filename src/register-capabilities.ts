@@ -12,6 +12,8 @@ import type { LibraryAdapter } from './library/adapter';
 import { toMcpErrorResult } from './api/errors';
 import { selectWatchlist, watchlistResourceContents } from './library/watchlist';
 import { withRating } from './format/media';
+import { applyAnimeTitleLanguage, applyHistoryDatePreferences, applySpoilerPreferences, userPreferences } from './library/preferences';
+import { isRecord } from './library/types';
 import type { RedirectGuard } from './api/id-resolution';
 
 // Both the deployed agent and build-time MCP discovery use this registration path.
@@ -26,7 +28,26 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
         const lines = selectWatchlist(await library.read(), args);
         return lines.length ? lines.join('\n') : 'no watchlist items matched';
       },
-      write: (path, options) => library.write(path, options),
+      write: async (path, options) => {
+        if (path !== '/sync/history') return library.write(path, options);
+        const token = getToken();
+        const preferences = userPreferences(await library.getSettings(token));
+        return library.write(path, { ...options, body: applyHistoryDatePreferences(options.body, preferences) }, token);
+      },
+      present: async (path, response, args) => {
+        const token = getToken();
+        if (!token) return response;
+        const settings = await library.getSettings(token);
+        const preferences = userPreferences(settings);
+        const items = path === '/search/:type' && args.type === 'all' && preferences.hide_anime === true && Array.isArray(response)
+          ? response.filter(item => !isRecord(item) || item.endpoint_type !== 'anime')
+          : response;
+        const episodes = path.includes('/episodes/');
+        const safe = applySpoilerPreferences(items, preferences, episodes);
+        if (episodes) return safe;
+        const language = isRecord(settings.account) ? settings.account.anime_title_language : undefined;
+        return applyAnimeTitleLanguage(safe, language, path.startsWith('/anime/') || args.type === 'anime');
+      },
       redirectGuard,
     });
     registerRewatchTools(server, rewatchService);
@@ -37,7 +58,7 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
       () => library.accountId(),
     ));
     registerCustomTools(server, library);
-    registerResources(server, client, library);
+    registerResources(server, client, library, getToken);
 }
 
 function registerCustomTools(server: McpServer, library: LibraryAdapter) {
@@ -70,7 +91,7 @@ function registerCustomTools(server: McpServer, library: LibraryAdapter) {
     );
   }
 
-function registerResources(server: McpServer, client: SimklClient, library: LibraryAdapter) {
+function registerResources(server: McpServer, client: SimklClient, library: LibraryAdapter, getToken: () => string | undefined) {
     const watchlistTemplate = new ResourceTemplate(
       'simkl://watchlist/{type}/{status}',
       {
@@ -148,11 +169,14 @@ function registerResources(server: McpServer, client: SimklClient, library: Libr
           authorization: 'none',
         });
 
-        const items = (response || []) as any[];
+        const token = getToken();
+        const items = (token
+          ? applySpoilerPreferences(response, userPreferences(await library.getSettings(token)))
+          : response) as any[] | null;
         const baseUri = uri.toString();
 
         // return empty content if no items
-        if (items.length === 0) {
+        if (!items?.length) {
           return {
             contents: [{
               uri: baseUri,

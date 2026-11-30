@@ -341,3 +341,22 @@ describe('issue #46: calendar time zones', () => {
     expect(calls).toBe(0);
   });
 });
+
+test('calendar keeps logo fragments from the shared metadata and prints a direct link', async () => {
+  const logo = '21/211156199585feae79';
+  const data = {
+    calendar: [
+      { simkl_id: 1, date: '2026-08-22T17:00:00Z' },
+      { simkl_id: 2, date: '2026-08-22T18:00:00Z' },
+      { simkl_id: 3, date: '2026-08-22T19:00:00Z' },
+    ],
+    metadata: { '1': { title: 'One', logo }, '2': { title: 'Two', logo: null }, '3': { title: 'Three' } },
+  };
+  const client = { request: async () => data } as any;
+  const items = await getAiringItems(client, 'tv', '22-08-2026', 'time', new Date('2026-08-22T10:00:00Z'));
+  expect(items[0].logo).toBe(logo);
+  expect(items[1].logo).toBeNull();
+  expect(items[2]).not.toHaveProperty('logo');
+  const result = await formatAiringTool(client, 'tv', { date: '22-08-2026' });
+  expect(result.content[0].text).toContain(`https://simkl.in/logos/${logo}_w.avif`);
+});

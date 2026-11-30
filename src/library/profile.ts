@@ -57,12 +57,14 @@ async function refreshProfile(
   let activities: UserProfileActivities;
   let checkedAt: number;
   let activitySource: ActivitySource;
-  if (validCachedProfile(previous) && isFresh(previous.checkedAt, options.now, options.ttlSeconds)) {
+  const freshLibrary = librarySnapshot && librarySnapshot.forceCheck !== true
+    && isFresh(librarySnapshot.checkedAt, options.now, options.ttlSeconds);
+  if (validCachedProfile(previous) && isFresh(previous.checkedAt, options.now, options.ttlSeconds)
+    && (!freshLibrary || previous.checkedAt >= librarySnapshot.checkedAt)) {
     activities = previous.activities;
     checkedAt = previous.checkedAt;
     activitySource = 'profile_ttl';
-  } else if (librarySnapshot && librarySnapshot.forceCheck !== true
-    && isFresh(librarySnapshot.checkedAt, options.now, options.ttlSeconds)) {
+  } else if (freshLibrary) {
     activities = validateActivities(librarySnapshot.activities);
     checkedAt = librarySnapshot.checkedAt;
     activitySource = 'library_ttl';

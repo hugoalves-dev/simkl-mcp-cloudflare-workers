@@ -2,6 +2,8 @@
 
 export interface MediaItem {
   title?: string;
+  display_title?: string;
+  logo?: string | null;
   year?: number;
   endpoint_type?: string;
   date?: string;
@@ -30,13 +32,33 @@ function decodeSlug(slug: string): string {
   catch { return slug; }
 }
 
+function logoUrl(logo: unknown): string | undefined {
+  return typeof logo === 'string' && /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*$/i.test(logo)
+    ? `https://simkl.in/logos/${logo}_w.avif` : undefined;
+}
+
+function logoText(logo: unknown): string {
+  const url = logoUrl(logo);
+  return url ? ` - [Logo](${url})` : '';
+}
+
+function withLogoUrls<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(withLogoUrls) as T;
+  if (!value || typeof value !== 'object') return value;
+  const item = value as Record<string, unknown>;
+  const url = logoUrl(item.logo);
+  const entries = Object.entries(item).map(([key, child]) => [key, withLogoUrls(child)]);
+  return Object.assign(Object.fromEntries(entries), url ? { logo_url: url } : {}) as T;
+}
+
 export function addSimklItemLinks<T extends MediaItem>(items: T[], type: SimklMediaType): Array<T & { simkl_url?: string }> {
   return items.map(item => withSimklItemLink(item, type));
 }
 
 export function withSimklItemLink<T extends MediaItem>(item: T, type: SimklMediaType, fallbackId?: string | number, fallbackSlug?: string): T & { simkl_url?: string } {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
   const url = simklItemUrl(type, simklId(item) ?? fallbackId, item.ids?.slug ?? fallbackSlug);
-  return { ...item, ...(url ? { simkl_url: url } : {}) };
+  return { ...withLogoUrls(item), ...(url ? { simkl_url: url } : {}) };
 }
 
 // `[SIMKL #1](https://simkl.com/tv/1) - Dune (2021)`
@@ -44,7 +66,7 @@ export const formatItem: ItemFormatter = (item, index, type) => {
   const id = simklId(item);
   const url = type ? simklItemUrl(type, id, item.ids?.slug) : undefined;
   const label = url ? `[SIMKL #${id}](${url})` : `[SIMKL #${id ?? 'unknown'}]`;
-  return `${index}: ${label} - ${item.title} (${item.year || 'N/A'})`;
+  return `${index}: ${label} - ${item.display_title ?? item.title} (${item.year || 'N/A'})${logoText(item.logo)}`;
 };
 
 export const withRating: ItemFormatter = (item, index, type) =>
@@ -58,7 +80,7 @@ export const asAiring: ItemFormatter = (item, index, type) => {
   const id = simklId(item);
   const url = type ? simklItemUrl(type, id, item.ids?.slug) : undefined;
   const label = url ? `[SIMKL #${id}](${url})` : `[SIMKL #${id ?? 'unknown'}]`;
-  return `${index}: ${label} - ${item.title} - ${airingSlot(item)} at ${item.date || 'TBA'}`;
+  return `${index}: ${label} - ${item.display_title ?? item.title} - ${airingSlot(item)} at ${item.date || 'TBA'}${logoText(item.logo)}`;
 };
 
 // Movie releases (and anime movies) have no episode object: never invent "ep ?".

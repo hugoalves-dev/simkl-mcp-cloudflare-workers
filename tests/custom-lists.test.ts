@@ -86,13 +86,26 @@ describe('Custom Lists reads', () => {
 });
 
 describe('Custom Lists writes', () => {
+  test.each([
+    { type: 'regular', media_type: 'movies', permissions: ['delete'] },
+    { type: 'recommendations', media_type: 'movies', permissions: ['full'] },
+    { type: 'auto', media_type: 'movies', permissions: ['full'] },
+    { type: 'favorite', media_type: 'movies', permissions: ['full'] },
+    { type: 'regular', media_type: 'anime', permissions: ['full'] },
+  ])('refuses item additions incompatible with list metadata (%#)', async list => {
+    const { calls, handlers } = fakeService(() => ({ lists: [{ id: 5, ...list }] }));
+    const result = await handlers.get('simkl_add_custom_list_items')!({ list_id: 5, movies: [{ ids: { simkl: 1 } }] });
+    expect(result.isError).toBe(true);
+    expect(calls.map(call => call.options.method)).toEqual(['GET']);
+  });
+
   test('partial edits send only the changed fields; tag sets are sent whole', async () => {
-    const { calls, handlers } = fakeService(() => ({ id: 5 }));
+    const { calls, handlers } = fakeService(call => call.options.method === 'GET' ? ({ lists: [{ id: 5, type: 'regular', permissions: ['full'] }] }) : ({ id: 5 }));
     await handlers.get('simkl_update_custom_list')!({ list_id: 5, privacy: 'private', tags: [], sort: { by: 'position', direction: 'asc' } });
-    expect(calls[0]).toEqual({ path: '/lists/5', options: { method: 'POST', body: { privacy: 'private', tags: [], sort: ['position', 'asc'] } } });
+    expect(calls[1]).toEqual({ path: '/lists/5', options: { method: 'POST', body: { privacy: 'private', tags: [], sort: ['position', 'asc'] } } });
     const empty = await handlers.get('simkl_update_custom_list')!({ list_id: 5 });
     expect(empty.isError).toBe(true);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
 
   test('create requires name and media_type and rejects media_type on edits', async () => {
@@ -105,13 +118,13 @@ describe('Custom Lists writes', () => {
   });
 
   test('items: supported IDs are sent, slug is refused, ordering flags are explicit', async () => {
-    const { calls, handlers } = fakeService(() => ({ added: 1 }));
+    const { calls, handlers } = fakeService(call => call.options.method === 'GET' ? ({ lists: [{ id: 3, type: 'regular', media_type: 'movies', permissions: ['full'] }] }) : ({ added: 1 }));
     await handlers.get('simkl_add_custom_list_items')!({
       list_id: 3,
       allow_reorder: true,
       movies: [{ ids: { simkl: 53992, imdb: 'tt0111161', tmdb: '278' }, user_position: 1, note: { public: 'Great' } }],
     });
-    expect(calls[0]).toEqual({
+    expect(calls[1]).toEqual({
       path: '/lists/3/items',
       options: {
         method: 'POST',
@@ -120,8 +133,8 @@ describe('Custom Lists writes', () => {
       },
     });
 
-    await handlers.get('simkl_add_custom_list_items')!({ list_id: 3, shows: [{ ids: { simkl: 1 } }] });
-    expect(calls[1].options.query).toEqual({ allow_reorder: undefined });
+    await handlers.get('simkl_add_custom_list_items')!({ list_id: 3, movies: [{ ids: { simkl: 1 } }] });
+    expect(calls[3].options.query).toEqual({ allow_reorder: undefined });
 
     const slug = await handlers.get('simkl_add_custom_list_items')!({ list_id: 3, movies: [{ ids: { slug: 'the-movie' } }] });
     expect(slug.isError).toBe(true);
@@ -132,23 +145,23 @@ describe('Custom Lists writes', () => {
     expect(none.isError).toBe(true);
     const seasonOnMovie = await handlers.get('simkl_remove_custom_list_items')!({ list_id: 3, movies: [{ ids: { simkl: 1 }, season: 2 }] });
     expect(seasonOnMovie.isError).toBe(true);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(4);
   });
 
   test('simkl_id and title-only items are accepted; more than 1000 titles are refused locally', async () => {
-    const { calls, handlers } = fakeService(() => ({ deleted: 1 }));
-    await handlers.get('simkl_remove_custom_list_items')!({ list_id: 3, anime: [{ ids: { simkl_id: 7 }, season: 2 }], movies: [{ title: 'Heat', year: 1995 }] });
-    expect(calls[0].path).toBe('/lists/3/items/remove');
+    const { calls, handlers } = fakeService(call => call.options.method === 'GET' ? ({ lists: [{ id: 3, type: 'regular', media_type: 'anime', permissions: ['delete'] }] }) : ({ deleted: 1 }));
+    await handlers.get('simkl_remove_custom_list_items')!({ list_id: 3, anime: [{ ids: { simkl_id: 7 }, season: 2 }, { title: 'Akira', year: 1988 }] });
+    expect(calls[1].path).toBe('/lists/3/items/remove');
     const many = Array.from({ length: 1001 }, (_, index) => ({ ids: { simkl: index + 1 } }));
     const result = await handlers.get('simkl_add_favorites')!({ movies: many });
     expect(result.isError).toBe(true);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
 
   test('delete returns an explicit outcome for the empty 204 body', async () => {
-    const { calls, handlers } = fakeService(() => ({}));
+    const { calls, handlers } = fakeService(call => call.options.method === 'GET' ? ({ lists: [{ id: 8, type: 'regular', permissions: ['full'] }] }) : ({}));
     const result = await handlers.get('simkl_delete_custom_list')!({ list_id: 8 });
-    expect(calls[0]).toEqual({ path: '/lists/8', options: { method: 'DELETE' } });
+    expect(calls[1]).toEqual({ path: '/lists/8', options: { method: 'DELETE' } });
     expect(JSON.parse(result.content[0].text)).toEqual({ deleted: true, list_id: 8 });
   });
 

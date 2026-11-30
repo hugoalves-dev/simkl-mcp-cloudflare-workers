@@ -253,3 +253,19 @@ test('missing cached settings are reloaded even with unchanged activity marker',
   expect((result.settings.account as { type: string }).type).toBe('pro');
   expect(result.snapshot.stats).toEqual(stats);
 });
+
+test('a newer library settings watermark refreshes preferences inside the profile TTL', async () => {
+  const changed = {
+    account: { id: 42, anime_title_language: 'en' },
+    preferences: { hide_anime: true, spoilers: { hide_ratings: true }, dashboard: { my_list: { premieres_days: 0 } } },
+  };
+  const paths = upstream([changed]);
+  const librarySnapshot: LibrarySnapshot = {
+    version: 1, items: { shows: [], movies: [], anime: [] },
+    activities: activities(oldAll, changedSettings), checkedAt: checkedAt + 1000, forceCheck: false,
+  };
+  const result = await runSettings(previousProfile(), checkedAt + 2000, librarySnapshot);
+  expect(paths).toEqual(['/users/settings']);
+  expect(result.settings).toEqual(changed);
+  expect(result.snapshot.settingsActivity).toBe(changedSettings);
+});

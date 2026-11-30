@@ -22,6 +22,7 @@ interface CalendarMetadata {
   rank?: number | null;
   anime_type?: string | null;
   ids?: MediaItem['ids'];
+  logo?: MediaItem['logo'];
 }
 
 interface CalendarPayload {
@@ -88,6 +89,7 @@ function enrichCalendarEntry(entry: CalendarEntry, rawMetadata: unknown): Calend
     ...(typeof metadata.year === 'number' ? { year: metadata.year } : {}),
     ...(typeof metadata.rank === 'number' && Number.isFinite(metadata.rank) ? { rank: metadata.rank } : {}),
     ...(typeof metadata.anime_type === 'string' && metadata.anime_type ? { anime_type: metadata.anime_type } : {}),
+    ...(typeof metadata.logo === 'string' || metadata.logo === null ? { logo: metadata.logo } : {}),
     date: entry.date,
     ...(episode ? { episode } : {}),
   };
