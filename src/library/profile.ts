@@ -79,7 +79,9 @@ async function refreshProfile(
 
   const settingsActivityValue = isRecord(activities.settings) ? activities.settings.all : undefined;
   const settingsActivity = validMarker(settingsActivityValue) ? settingsActivityValue : undefined;
-  const settingsRefreshed = !previous?.settings || previous.settingsActivity !== settingsActivity;
+  const legacySettings = previous?.settings && !isRecord(previous.settings.preferences)
+    && previous.settingsPreferencesChecked !== true;
+  const settingsRefreshed = !previous?.settings || legacySettings || previous.settingsActivity !== settingsActivity;
   const settings = settingsRefreshed ? await getCurrentUserSettings(client, token) : previous!.settings!;
   if (!isRecord(settings)) throw new Error('Invalid Simkl user settings response');
 
@@ -95,6 +97,7 @@ async function refreshProfile(
     checkedAt,
     ...(settingsActivity === undefined ? {} : { settingsActivity }),
     settings,
+    settingsPreferencesChecked: true,
     ...(stats === undefined ? {} : {
       ...(statsUserId !== undefined ? { statsActivity: activities.all } : previous?.statsActivity === undefined ? {} : { statsActivity: previous.statsActivity }),
       stats,

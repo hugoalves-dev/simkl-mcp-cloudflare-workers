@@ -1,5 +1,5 @@
 import { LibraryQueryError } from './watchlist';
-import { isRecord } from './types';
+import { isRecord, type LibraryItem } from './types';
 
 export function userPreferences(settings: Record<string, unknown>): Record<string, unknown> {
   return isRecord(settings.preferences) ? settings.preferences : {};
@@ -40,28 +40,28 @@ export function applySpoilerPreferences(
   response: unknown,
   preferences: Record<string, unknown>,
   episodes = false,
+  progress?: LibraryItem,
 ): unknown {
   if (!isRecord(preferences.spoilers)) return response;
   const spoilers = preferences.spoilers;
   if (!(spoilers.hide_episode_titles || spoilers.hide_episode_descriptions
     || spoilers.hide_episode_images || spoilers.hide_ratings)) return response;
 
-  function project(value: unknown, episodeContext: boolean): unknown {
-    if (Array.isArray(value)) return value.map(item => project(item, episodeContext));
+  function project(value: unknown, episodeContext: boolean, itemProgress?: LibraryItem): unknown {
+    if (Array.isArray(value)) return value.map(item => project(item, episodeContext, itemProgress));
     if (!isRecord(value)) return value;
 
     const episode = episodeContext || (typeof value.episode === 'number' && !('anime_type' in value));
     const result = { ...value };
-    // Public catalog responses contain no per-user progress. Suppress spoilers
-    // when watch state is unknown, without fetching a library solely to unhide them.
-    if (spoilers.hide_ratings === true && isRecord(result.ratings)) {
+    // Keep spoilers hidden when the local snapshot cannot establish watch progress.
+    if (spoilers.hide_ratings === true && !started(itemProgress) && isRecord(result.ratings)) {
       const ratings = { ...result.ratings };
       delete ratings.simkl;
       delete ratings.imdb;
       if (Object.keys(ratings).length) result.ratings = ratings;
       else delete result.ratings;
     }
-    if (episode) {
+    if (episode && !watchedEpisode(result, itemProgress)) {
       if (spoilers.hide_episode_titles === true) {
         delete result.title;
         delete result.url;
@@ -71,13 +71,49 @@ export function applySpoilerPreferences(
     }
     for (const [key, child] of Object.entries(result)) {
       if (Array.isArray(child) || isRecord(child)) {
-        result[key] = project(child, ['episode', 'episodes', 'last_episode', 'next_episode'].includes(key));
+        const nestedEpisode = ['episode', 'episodes', 'last_episode', 'next_episode'].includes(key);
+        result[key] = project(child, nestedEpisode, nestedEpisode ? itemProgress : undefined);
       }
     }
     return result;
   }
 
-  return project(response, episodes);
+  return project(response, episodes, progress);
+}
+
+function started(item: LibraryItem | undefined): boolean {
+  return item?.status === 'completed' || (typeof item?.watched_episodes_count === 'number' && item.watched_episodes_count > 0)
+    || !!item?.last_watched_at;
+}
+
+function watchedEpisode(episode: Record<string, unknown>, item: LibraryItem | undefined): boolean {
+  if (!item) return false;
+  const season = episode.season ?? (episode.type === 'special' ? 0 : 1);
+  const number = episode.episode ?? episode.number;
+  if (Array.isArray(item.seasons)) {
+    return item.seasons.some(entry => isRecord(entry) && entry.number === season && Array.isArray(entry.episodes)
+      && entry.episodes.some(watched => isRecord(watched) && watched.number === number && !!watched.watched_at));
+  }
+  // Summary-only snapshots prove individual watches only when every regular
+  // episode in a completed title was watched. Specials use a different count.
+  return season !== 0 && item.status === 'completed'
+    && typeof item.total_episodes_count === 'number' && item.total_episodes_count > 0
+    && item.watched_episodes_count === item.total_episodes_count
+    && (episode.aired === true || (typeof episode.date === 'string' && Date.parse(episode.date) <= Date.now()));
+}
+
+export function hideAnimeSuggestions(response: unknown): unknown {
+  if (!isRecord(response)) return response;
+  const result = { ...response };
+  for (const key of ['similar', 'relations', 'users_recommendations']) {
+    const items = result[key];
+    if (Array.isArray(items)) result[key] = items.filter(item => !isAnime(item));
+  }
+  return result;
+}
+
+export function isAnime(item: unknown): boolean {
+  return isRecord(item) && (item.type === 'anime' || item.endpoint_type === 'anime' || 'anime_type' in item);
 }
 
 export function applyAnimeTitleLanguage(response: unknown, language: unknown, animeContext = false): unknown {

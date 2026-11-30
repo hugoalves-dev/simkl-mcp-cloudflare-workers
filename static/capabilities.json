@@ -1183,7 +1183,7 @@
     },
     {
       "name": "simkl_mark_watched",
-      "description": "Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. For the release-date preference, supply the movie release date or episode air date.",
+      "description": "Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.",
       "inputSchema": {
         "type": "object",
         "properties": {

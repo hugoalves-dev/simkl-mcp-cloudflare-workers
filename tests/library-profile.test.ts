@@ -26,6 +26,7 @@ function previousProfile(overrides: Partial<UserProfileSnapshot> = {}): UserProf
     activities: activities(),
     checkedAt,
     settingsActivity: oldSettings,
+    settingsPreferencesChecked: true,
     settings,
     statsActivity: oldAll,
     stats,
@@ -268,4 +269,24 @@ test('a newer library settings watermark refreshes preferences inside the profil
   expect(paths).toEqual(['/users/settings']);
   expect(result.settings).toEqual(changed);
   expect(result.snapshot.settingsActivity).toBe(changedSettings);
+});
+
+test('legacy settings are refreshed once even with an unchanged watermark', async () => {
+  const modern = { ...settings, preferences: { hide_anime: true } };
+  const paths = upstream([modern]);
+  const legacy = previousProfile({ settingsPreferencesChecked: undefined });
+  const updated = await runSettings(legacy, checkedAt + 1);
+  expect(updated.settings).toEqual(modern);
+  expect((await runSettings(updated.snapshot, checkedAt + 2)).settings).toEqual(modern);
+  expect(paths).toEqual(['/users/settings']);
+});
+
+test('a failed legacy settings migration can be retried with the same watermark', async () => {
+  const legacy = previousProfile({ settingsPreferencesChecked: undefined });
+  upstream([new Error('settings unavailable')]);
+  await expect(runSettings(legacy, checkedAt + 1)).rejects.toThrow();
+  expect(legacy.settingsPreferencesChecked).toBeUndefined();
+  const paths = upstream([{ ...settings, preferences: { hide_anime: false } }]);
+  expect((await runSettings(legacy, checkedAt + 2)).snapshot.settingsPreferencesChecked).toBe(true);
+  expect(paths).toEqual(['/users/settings']);
 });

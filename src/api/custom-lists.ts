@@ -281,9 +281,16 @@ export class CustomListsService {
     const id = positiveId(input.list_id, 'list_id');
     const body = itemsBody(input);
     const list = await this.getManualItemsList(id, body);
-    requirePermission(list, 'add');
     const items = Object.values(body).flat();
-    if (input.allow_reorder || items.some(item => item.user_position !== undefined)) requirePermission(list, 'rearrange');
+    const reorder = input.allow_reorder || items.some(item => item.user_position !== undefined);
+    if (reorder) requirePermission(list, 'rearrange');
+    if (!hasPermission(list, 'add')) {
+      if (!reorder) requirePermission(list, 'add');
+      await this.verifyReorderMembership(id, items, input.allow_reorder === true);
+      for (const [bucket, titles] of Object.entries(body)) {
+        body[bucket] = titles.map(({ ids, note, user_position }) => ({ ids, note, user_position }));
+      }
+    }
     if (items.some(item => item.note?.public !== undefined)) requirePermission(list, 'public_notes');
     if (items.some(item => item.note?.private !== undefined)) requirePermission(list, 'edit_private_notes');
     return (await this.request(`/lists/${id}/items`, {
@@ -296,6 +303,34 @@ export class CustomListsService {
     const body = itemsBody(input);
     requirePermission(await this.getManualItemsList(id, body), 'delete');
     return (await this.request(`/lists/${id}/items/remove`, { method: 'POST', body })).data;
+  }
+
+  private async verifyReorderMembership(id: number, items: CustomListItemInput[], allowReorder: boolean): Promise<void> {
+    const remaining = new Set<string>();
+    for (const item of items) {
+      const ids = item.ids;
+      const simkl = ids?.simkl ?? ids?.simkl_id;
+      if (!ids || !Number.isSafeInteger(simkl) || (simkl as number) <= 0
+        || Object.keys(ids).some(key => key !== 'simkl' && key !== 'simkl_id')
+        || (ids.simkl !== undefined && ids.simkl_id !== undefined && ids.simkl !== ids.simkl_id)
+        || item.season !== undefined || item.seasons !== undefined
+        || (!allowReorder && item.user_position === undefined)) {
+        throw new CustomListInputError('A reorder-only change requires a Simkl ID and a position for each existing title, or allow_reorder.');
+      }
+      remaining.add(String(simkl));
+    }
+
+    const limit = 500;
+    for (let page = 1; page <= 10_000 / limit; page++) {
+      const payload = await this.getList({ list_id: id, page, limit });
+      for (const item of Array.isArray(payload.items) ? payload.items : []) {
+        if (isRecord(item) && isRecord(item.ids)) remaining.delete(String(item.ids.simkl ?? item.ids.simkl_id));
+      }
+      if (!remaining.size) return;
+      const totalPages = isRecord(payload.pagination) ? payload.pagination.total_pages : undefined;
+      if (typeof totalPages !== 'number' || page >= totalPages) break;
+    }
+    throw new CustomListInputError('Reorder-only permission requires every title to already be in the list.');
   }
 
   private async getWritableList(id: number): Promise<Record<string, unknown>> {

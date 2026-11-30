@@ -81,3 +81,54 @@ test('anime uses the preferred available display title and preserves the origina
   expect(applyAnimeTitleLanguage(anime, 'en', true)).toEqual({ ...anime, display_title: 'Demon Slayer' });
   expect(applyAnimeTitleLanguage(anime, 'en', false)).toEqual(anime);
 });
+
+test('released dates use catalog metadata for movies and specified episodes without replacing explicit dates', async () => {
+  const { prepareHistoryDates } = await import('../src/library/history-dates');
+  const paths: string[] = [];
+  const client = { request: async (path: string) => {
+    paths.push(path);
+    return path === '/movies/4' ? { released: '2026-03-01' } : [
+      { season: 2, episode: 3, date: '2026-01-01T21:00:00-05:00' },
+    ];
+  } };
+  const explicit = { ids: { simkl: 1 }, watched_at: '2026-04-01T04:00:00Z' };
+  const body = {
+    movies: [explicit, { ids: { simkl: 4 } }],
+    shows: [{ ids: { simkl: 5 }, seasons: [{ number: 2, episodes: [{ number: 3 }] }] }],
+  };
+  expect(await prepareHistoryDates(body, { default_watched_date: { movies: 'released', tv: 'released' } }, client as any)).toEqual({
+    movies: [explicit, { ids: { simkl: 4 }, watched_at: '2026-03-01T00:00:00.000Z' }],
+    shows: [{ ids: { simkl: 5 }, seasons: [{ number: 2, episodes: [{ number: 3, watched_at: '2026-01-02T02:00:00.000Z' }] }] }],
+  });
+  expect(paths).toEqual(['/movies/4', '/tv/episodes/5']);
+});
+
+test('legacy episodes honor explicit anime context and require clarification for conflicting defaults', async () => {
+  const { prepareHistoryDates } = await import('../src/library/history-dates');
+  const settings = { default_watched_date: { tv: 'ask', anime: 'unknown' } };
+  const episode = { type: 'anime', ids: { simkl: 10 } };
+  expect(await prepareHistoryDates({ episodes: [episode] }, settings, {} as any)).toEqual({
+    episodes: [{ ...episode, watched_at: '1970-01-01T00:00:01Z' }],
+  });
+  await expect(prepareHistoryDates({ episodes: [{ ids: { simkl: 10 } }] }, settings, {} as any)).rejects.toThrow('TV and anime');
+});
+
+test('cached progress reveals watched episodes and ratings without revealing other episodes', () => {
+  const watched = { season: 1, episode: 1, title: 'Watched', img: 'one' };
+  const unseen = { season: 1, episode: 2, title: 'Unseen', img: 'two' };
+  const settings = { spoilers: { hide_episode_titles: true, hide_episode_images: true, hide_ratings: true } };
+  const progress = { watched_episodes_count: 1, seasons: [{ number: 1, episodes: [{ number: 1, watched_at: '2026-01-01' }] }] };
+  expect(applySpoilerPreferences([watched, unseen], settings, true, progress)).toEqual([
+    watched, { season: 1, episode: 2 },
+  ]);
+  const detail = { ratings: { imdb: { rating: 8 } } };
+  expect(applySpoilerPreferences(detail, settings, false, progress)).toEqual(detail);
+  expect(applySpoilerPreferences(detail, settings)).toEqual({});
+});
+
+test('anime filtering removes identified suggestions without changing the catalog payload', async () => {
+  const { hideAnimeSuggestions } = await import('../src/library/preferences');
+  const response = { title: 'Film', similar: [{ title: 'Other film' }, { title: 'Anime', anime_type: 'movie' }] };
+  expect(hideAnimeSuggestions(response)).toEqual({ title: 'Film', similar: [{ title: 'Other film' }] });
+  expect(response.similar).toHaveLength(2);
+});

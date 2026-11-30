@@ -366,3 +366,14 @@ describe('library errors across RPC', () => {
     expect(decodeRpcError(plain)).toBe(plain);
   });
 });
+
+test('reorder-only collaborator can move existing titles but cannot add new ones', async () => {
+  const { calls, handlers } = fakeService(({ path }) => path.startsWith('/lists/user/')
+    ? { lists: [{ id: 42, type: 'regular', media_type: 'movies', permissions: ['rearrange'] }] }
+    : path === '/lists/42' ? { items: [{ ids: { simkl: 1 } }] } : {});
+  const update = handlers.get('simkl_add_custom_list_items')!;
+  expect((await update({ list_id: 42, movies: [{ ids: { simkl: 1 }, user_position: 2 }] })).isError).not.toBe(true);
+  expect(calls.map(call => call.options.method)).toEqual(['GET', 'GET', 'POST']);
+  expect((await update({ list_id: 42, movies: [{ ids: { simkl: 2 }, user_position: 2 }] })).isError).toBe(true);
+  expect(calls.map(call => call.options.method)).toEqual(['GET', 'GET', 'POST', 'GET', 'GET']);
+});

@@ -55,6 +55,7 @@ export interface UserProfileSnapshot {
   activities: UserProfileActivities;
   checkedAt: number;
   settingsActivity?: string | null;
+  settingsPreferencesChecked?: boolean;
   settings?: Record<string, unknown>;
   statsActivity?: string | null;
   stats?: Record<string, unknown>;

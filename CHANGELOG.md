@@ -8,3 +8,5 @@
 - Validate Custom List changes against effective permissions, list type and media type before writing.
 - Apply cached Simkl spoiler and watched-date preferences, preserving explicitly supplied dates.
 - Preserve title list counts and additional TV/anime status, and surface direct AVIF logo links in catalog and calendar responses.
+- Upgrade legacy settings caches on demand, resolve release-date preferences through the catalog, and apply spoiler filtering using cached watch progress.
+- Allow collaborators with reorder-only permission to move verified existing titles.
