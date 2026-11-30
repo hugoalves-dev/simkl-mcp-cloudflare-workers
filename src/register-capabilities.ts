@@ -12,6 +12,9 @@ import type { LibraryAdapter } from './library/adapter';
 import { toMcpErrorResult } from './api/errors';
 import { selectWatchlist, watchlistResourceContents } from './library/watchlist';
 import { withRating } from './format/media';
+import { applyAnimeTitleLanguage, applySpoilerPreferences, hideAnimeSuggestions, isAnime, userPreferences } from './library/preferences';
+import { isRecord, type LibraryItems } from './library/types';
+import { prepareHistoryDates } from './library/history-dates';
 import type { RedirectGuard } from './api/id-resolution';
 
 // Both the deployed agent and build-time MCP discovery use this registration path.
@@ -23,10 +26,41 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
       () => library.readRewatches());
     registerTools(server, client, getToken, {
       getWatchlist: async args => {
-        const lines = selectWatchlist(await library.read(), args);
+        const items = await library.read();
+        const token = getToken();
+        const hideAnime = token && args.type === undefined && userPreferences(await library.getSettings(token)).hide_anime === true;
+        const lines = selectWatchlist(hideAnime ? { ...items, anime: [] } : items, args);
         return lines.length ? lines.join('\n') : 'no watchlist items matched';
       },
-      write: (path, options) => library.write(path, options),
+      write: async (path, options) => {
+        if (path !== '/sync/history') return library.write(path, options);
+        const token = getToken();
+        const preferences = userPreferences(await library.getSettings(token));
+        return library.write(path, { ...options, body: await prepareHistoryDates(options.body, preferences, client, redirectGuard) }, token);
+      },
+      present: async (path, response, args) => {
+        const token = getToken();
+        if (!token) return response;
+        const settings = await library.getSettings(token);
+        const preferences = userPreferences(settings);
+        const items = path === '/search/:type' && args.type === 'all' && preferences.hide_anime === true && Array.isArray(response)
+          ? response.filter(item => !isAnime(item))
+          : response;
+        const episodes = path.includes('/episodes/');
+        const spoilers = preferences.spoilers;
+        const progress = isRecord(spoilers) && Object.values(spoilers).some(value => value === true)
+          ? await library.readCachedProgress?.(token) : undefined;
+        const type = path.startsWith('/anime/') || args.type === 'anime' ? 'anime'
+          : path.startsWith('/tv/') || args.type === 'tv' ? 'tv'
+          : path.startsWith('/movies/') || args.type === 'movie' || args.type === 'movies' ? 'movies' : undefined;
+        const safe = Array.isArray(items) && !episodes
+          ? items.map(item => applySpoilerPreferences(item, preferences, false, findProgress(progress, item, type)))
+          : applySpoilerPreferences(items, preferences, episodes, findProgress(progress, items, type, args.id));
+        const visible = preferences.hide_anime === true && type !== 'anime' ? hideAnimeSuggestions(safe) : safe;
+        if (episodes) return safe;
+        const language = isRecord(settings.account) ? settings.account.anime_title_language : undefined;
+        return applyAnimeTitleLanguage(visible, language, path.startsWith('/anime/') || args.type === 'anime');
+      },
       redirectGuard,
     });
     registerRewatchTools(server, rewatchService);
@@ -37,7 +71,18 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
       () => library.accountId(),
     ));
     registerCustomTools(server, library);
-    registerResources(server, client, library);
+    registerResources(server, client, library, getToken);
+}
+
+function findProgress(items: LibraryItems | undefined, title: unknown, type?: string, fallbackId?: unknown) {
+  const entry = isRecord(title) ? title : undefined;
+  const ids = entry?.ids;
+  const id = (isRecord(ids) ? ids.simkl ?? ids.simkl_id : undefined) ?? fallbackId;
+  const media = type ?? entry?.endpoint_type ?? entry?.type;
+  if (!items || !id) return undefined;
+  const rows = media === 'anime' ? items.anime : media === 'tv' || media === 'show' ? items.shows
+    : media === 'movies' || media === 'movie' ? items.movies : [];
+  return rows.find(row => String((row.show ?? row.anime ?? row.movie)?.ids.simkl) === String(id));
 }
 
 function registerCustomTools(server: McpServer, library: LibraryAdapter) {
@@ -70,7 +115,7 @@ function registerCustomTools(server: McpServer, library: LibraryAdapter) {
     );
   }
 
-function registerResources(server: McpServer, client: SimklClient, library: LibraryAdapter) {
+function registerResources(server: McpServer, client: SimklClient, library: LibraryAdapter, getToken: () => string | undefined) {
     const watchlistTemplate = new ResourceTemplate(
       'simkl://watchlist/{type}/{status}',
       {
@@ -148,11 +193,15 @@ function registerResources(server: McpServer, client: SimklClient, library: Libr
           authorization: 'none',
         });
 
-        const items = (response || []) as any[];
+        const token = getToken();
+        const preferences = token ? userPreferences(await library.getSettings(token)) : {};
+        const progress = token && isRecord(preferences.spoilers) && preferences.spoilers.hide_ratings === true
+          ? await library.readCachedProgress?.(token) : undefined;
+        const items = response?.map(item => applySpoilerPreferences(item, preferences, false, findProgress(progress, item, String(type))));
         const baseUri = uri.toString();
 
         // return empty content if no items
-        if (items.length === 0) {
+        if (!items?.length) {
           return {
             contents: [{
               uri: baseUri,
@@ -164,7 +213,7 @@ function registerResources(server: McpServer, client: SimklClient, library: Libr
 
         return {
           contents: items.map((item: any, index: number) => {
-            const text = withRating(item, index, type as 'tv' | 'movies' | 'anime');
+            const text = withRating(item as Parameters<typeof withRating>[0], index, type as 'tv' | 'movies' | 'anime');
 
             return {
               uri: `${baseUri}#${index}`,

@@ -119,3 +119,15 @@ test('already-encoded Simkl slugs are not double-encoded in links', async () => 
   expect(simklItemUrl('tv', 2, '100%-real')).toBe('https://simkl.com/tv/2/100%25-real');
   expect(simklItemUrl('movies', 3, 'a/b')).toBe('https://simkl.com/movies/3/a%2Fb');
 });
+
+test('detail and trending expose direct logo URLs and preserve nullable metadata', async () => {
+  const { withSimklItemLink, formatItem } = await import('../src/format/media');
+  const logo = '21/211156199585feae79';
+  const logoUrl = `https://simkl.in/logos/${logo}_w.avif`;
+  const item = { title: 'Title', logo, similar: [{ logo: null }, { title: 'Other' }, { logo }] };
+  expect(withSimklItemLink(item, 'tv')).toEqual({
+    ...item, logo_url: logoUrl, similar: [{ logo: null }, { title: 'Other' }, { logo, logo_url: logoUrl }],
+  });
+  expect(formatItem(item, 0, 'tv')).toContain(logoUrl);
+  expect(item).not.toHaveProperty('logo_url');
+});

@@ -54,3 +54,17 @@ describe('generated history request schemas', () => {
     expect(writes.some(write => write.options.query?.allow_rewatch !== undefined)).toBe(false);
   });
 });
+
+test('history add and remove use POST and preserve the legacy episode argument', async () => {
+  const tools = new Map<string, (args: any) => Promise<any>>();
+  const requests: unknown[] = [];
+  registerTools({ registerTool(name: string, _: any, run: any) { tools.set(name, run); } } as any, {
+    request: async (path: string, options: unknown) => { requests.push([path, options]); return {}; },
+  }, () => 'token');
+  const episode = { ids: { simkl: 12 } };
+  await tools.get('simkl_mark_watched')!({ episode });
+  await tools.get('simkl_remove_from_history')!({ episode });
+  expect(requests).toEqual(['/sync/history', '/sync/history/remove'].map(path => [
+    path, expect.objectContaining({ method: 'POST', body: { episodes: [episode] } }),
+  ]));
+});

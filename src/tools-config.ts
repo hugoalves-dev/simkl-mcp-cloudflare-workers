@@ -40,7 +40,8 @@ export const toolsWhitelist: ToolConfig[] = [
       imports: ["import { getTrendingByGenre } from '../src/api/trending.js';"],
       handler: `async (args: any) => {
         try {
-          const result = await getTrendingByGenre(client, args.type, args.genre, args.maxResults);
+          const items = await getTrendingByGenre(client, args.type, args.genre, args.maxResults);
+          const result = await hooks.present?.('/trending/genre', items, args) ?? items;
           return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
         } catch (error) {
           return toMcpErrorResult(error);
@@ -74,7 +75,8 @@ export const toolsWhitelist: ToolConfig[] = [
       imports: ["import { getMediaById } from '../src/api/id-lookup.js';", "import type { RedirectGuard } from '../src/api/id-resolution.js';"],
       handler: `async (args: any) => {
         try {
-          const result = await getMediaById(client, args, hooks.redirectGuard);
+          const detail = await getMediaById(client, args, hooks.redirectGuard);
+          const result = await hooks.present?.('/search/id', detail, args) ?? detail;
           return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
         } catch (error) {
           return toMcpErrorResult(error);
@@ -108,7 +110,7 @@ export const toolsWhitelist: ToolConfig[] = [
     type: 'simple',
     template: (_: any, args: any) => `added to watchlist: ${(args.movie || args.show || args.anime)?.title}`
   }},
-  { path: '/sync/history', method: 'post', batchArrayFields: ['movies', 'shows', 'anime', 'episodes'], legacyEpisodeAlias: true, description: 'Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported.', responseFormat: { 'type': 'json' }},
+  { path: '/sync/history', method: 'post', batchArrayFields: ['movies', 'shows', 'anime', 'episodes'], legacyEpisodeAlias: true, description: 'Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.', responseFormat: { 'type': 'json' }},
   { path: '/sync/history/remove', method: 'post', batchArrayFields: ['movies', 'shows', 'anime', 'episodes'], legacyEpisodeAlias: true, description: 'Remove canonical watch history or library entries using movies[], shows[], anime[], and/or episodes[]. This can remove the original watch and watchlist entry. To delete only a rewatch session while preserving canonical history, use simkl_delete_rewatch with its required rewatch_id.', responseFormat: { 'type': 'json' }},
   { path: '/sync/ratings', method: 'post', responseFormat: { 'type': 'json' }},
   { path: '/sync/ratings/remove', method: 'post', responseFormat: { 'type': 'json' }},

@@ -194,6 +194,23 @@ export interface CustomListPageInput {
   direction?: 'asc' | 'desc';
 }
 
+const EDIT_PERMISSIONS: Record<string, string[]> = {
+  name: ['title'], privacy: ['privacy'], description: ['description'], note: ['edit_private_notes'],
+  display_number: ['list_type', 'add'], sort: ['default_sort'], tags: ['public_tags'],
+  private_tags: ['private_tags'], collaborators: ['full'],
+};
+
+function hasPermission(list: Record<string, unknown>, ...permissions: string[]): boolean {
+  const granted = list.permissions;
+  return Array.isArray(granted) && (granted.includes('full') || permissions.some(permission => granted.includes(permission)));
+}
+
+function requirePermission(list: Record<string, unknown>, ...permissions: string[]): void {
+  if (!hasPermission(list, ...permissions)) {
+    throw new CustomListInputError(`This list requires the following permission: ${permissions.join(' or ')}.`);
+  }
+}
+
 export class CustomListsService {
   constructor(
     private readonly request: CustomListRequester,
@@ -245,25 +262,106 @@ export class CustomListsService {
     const id = positiveId(input.list_id, 'list_id');
     const body = detailsBody(input);
     if (Object.keys(body).length === 0) throw new CustomListInputError('Send at least one field to change; omitted fields are kept as they are');
+    const list = await this.getWritableList(id);
+    if ((list.type === 'auto' && 'sort' in body) || (list.type === 'favorite' && 'collaborators' in body)) {
+      throw new CustomListInputError('This list type does not support the requested edit.');
+    }
+    for (const key of Object.keys(body)) requirePermission(list, ...EDIT_PERMISSIONS[key]);
     return (await this.request(`/lists/${id}`, { method: 'POST', body })).data;
   }
 
   async deleteList(input: { list_id: number }): Promise<Record<string, unknown>> {
     const id = positiveId(input.list_id, 'list_id');
+    requirePermission(await this.getWritableList(id), 'full');
     await this.request(`/lists/${id}`, { method: 'DELETE' });
     return { deleted: true, list_id: id };
   }
 
   async addItems(input: CustomListItemsInput & { list_id: number; allow_reorder?: boolean }): Promise<unknown> {
     const id = positiveId(input.list_id, 'list_id');
+    const body = itemsBody(input);
+    const list = await this.getManualItemsList(id, body);
+    const items = Object.values(body).flat();
+    const reorder = input.allow_reorder || items.some(item => item.user_position !== undefined);
+    if (reorder) requirePermission(list, 'rearrange');
+    if (!hasPermission(list, 'add')) {
+      if (!reorder) requirePermission(list, 'add');
+      await this.verifyReorderMembership(id, items, input.allow_reorder === true);
+      for (const [bucket, titles] of Object.entries(body)) {
+        body[bucket] = titles.map(({ ids, note, user_position }) => ({ ids, note, user_position }));
+      }
+    }
+    if (items.some(item => item.note?.public !== undefined)) requirePermission(list, 'public_notes');
+    if (items.some(item => item.note?.private !== undefined)) requirePermission(list, 'edit_private_notes');
     return (await this.request(`/lists/${id}/items`, {
-      method: 'POST', body: itemsBody(input), query: { allow_reorder: input.allow_reorder ? 'yes' : undefined },
+      method: 'POST', body, query: { allow_reorder: input.allow_reorder ? 'yes' : undefined },
     })).data;
   }
 
   async removeItems(input: CustomListItemsInput & { list_id: number }): Promise<unknown> {
     const id = positiveId(input.list_id, 'list_id');
-    return (await this.request(`/lists/${id}/items/remove`, { method: 'POST', body: itemsBody(input) })).data;
+    const body = itemsBody(input);
+    requirePermission(await this.getManualItemsList(id, body), 'delete');
+    return (await this.request(`/lists/${id}/items/remove`, { method: 'POST', body })).data;
+  }
+
+  private async verifyReorderMembership(id: number, items: CustomListItemInput[], allowReorder: boolean): Promise<void> {
+    const remaining = new Set<string>();
+    for (const item of items) {
+      const ids = item.ids;
+      const simkl = ids?.simkl ?? ids?.simkl_id;
+      if (!ids || !Number.isSafeInteger(simkl) || (simkl as number) <= 0
+        || Object.keys(ids).some(key => key !== 'simkl' && key !== 'simkl_id')
+        || (ids.simkl !== undefined && ids.simkl_id !== undefined && ids.simkl !== ids.simkl_id)
+        || item.season !== undefined || item.seasons !== undefined
+        || (!allowReorder && item.user_position === undefined)) {
+        throw new CustomListInputError('A reorder-only change requires a Simkl ID and a position for each existing title, or allow_reorder.');
+      }
+      remaining.add(String(simkl));
+    }
+
+    const limit = 500;
+    for (let page = 1; page <= 10_000 / limit; page++) {
+      const payload = await this.getList({ list_id: id, page, limit });
+      for (const item of Array.isArray(payload.items) ? payload.items : []) {
+        if (isRecord(item) && isRecord(item.ids)) remaining.delete(String(item.ids.simkl ?? item.ids.simkl_id));
+      }
+      if (!remaining.size) return;
+      const totalPages = isRecord(payload.pagination) ? payload.pagination.total_pages : undefined;
+      if (typeof totalPages !== 'number' || page >= totalPages) break;
+    }
+    throw new CustomListInputError('Reorder-only permission requires every title to already be in the list.');
+  }
+
+  private async getWritableList(id: number): Promise<Record<string, unknown>> {
+    // Only the signed-in user's list index includes their effective permissions.
+    const limit = 500;
+    const user_id = Number(await this.accountId());
+    for (let page = 1; page <= 10_000 / limit; page++) {
+      const payload = await this.listUserLists({ user_id, page, limit, collaborants: true });
+      const list = (payload.lists as unknown[]).find(entry => isRecord(entry) && entry.id === id);
+      if (isRecord(list)) {
+        if (list.type === 'recommendations') throw new CustomListInputError('Recommendation lists are read-only.');
+        if (list.type !== 'regular' && list.type !== 'auto' && list.type !== 'favorite') {
+          throw new CustomListInputError('The list type could not be verified.');
+        }
+        return list;
+      }
+      const totalPages = isRecord(payload.pagination) ? payload.pagination.total_pages : undefined;
+      if (typeof totalPages !== 'number' || page >= totalPages) break;
+    }
+    throw new CustomListInputError('This list is not in the signed-in account’s owned or collaborative lists.');
+  }
+
+  private async getManualItemsList(id: number, body: Record<string, CustomListItemInput[]>): Promise<Record<string, unknown>> {
+    const list = await this.getWritableList(id);
+    if (list.type === 'favorite') throw new CustomListInputError('Use the dedicated favorites tools to change this list’s items.');
+    if (list.type === 'auto') throw new CustomListInputError('Auto lists cannot be changed manually.');
+    const bucket = list.media_type === 'tv' ? 'shows' : list.media_type;
+    if (Object.keys(body).some(key => key !== bucket)) {
+      throw new CustomListInputError('All titles must match the list’s media type.');
+    }
+    return list;
   }
 
   async addFavorites(input: CustomListItemsInput & { allow_reorder?: boolean }): Promise<unknown> {

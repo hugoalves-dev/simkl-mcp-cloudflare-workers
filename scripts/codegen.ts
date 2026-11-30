@@ -337,11 +337,12 @@ function generateHandler(path: string, method: string, params: any[], responseFo
   const request = mutation
     ? `await requestWrite(client, hooks, ${requestPathExpression}, {\n        ${parts.join(',\n        ')}\n      }, getToken())`
     : `await client.requestWithMetadata(${requestPathExpression}, {\n        ${parts.join(',\n        ')},\n        token: getToken()\n      })`;
+  const personalized = !mutation && /^\/(search\/:type|(tv|movies|anime)\/(:id|episodes\/|trending\/|best\/|genres\/))/.test(path);
   const handlerPrelude = mutation
     ? `const result = ${request};\n      const responseHeaders = undefined;`
     : toolName === 'simkl_get_watchlist'
       ? `let result: any;\n      let responseHeaders: any;\n      if (hooks.getWatchlist) {\n        result = await hooks.getWatchlist(args);\n      } else {\n        const response = ${request};\n        result = response.data;\n        responseHeaders = response.headers;\n      }`
-      : `const response = ${request};\n      const result = response.data;\n      const responseHeaders = response.headers;`;
+      : `const response = ${request};\n      const result = ${personalized ? `await hooks.present?.(${JSON.stringify(path)}, response.data, args) ?? response.data` : "response.data"};\n      const responseHeaders = response.headers;`;
 
   // AUTH V2 requires the user token on every non-public route. Fail before the
   // shared response cache or Simkl is reached; public routes keep working anonymously.
@@ -475,6 +476,7 @@ export interface LibraryToolHooks {
   getWatchlist?: (args: Record<string, unknown>) => Promise<string>;
   afterLibraryWrite?: () => Promise<void>;
   write?: (path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown }) => Promise<unknown>;
+  present?: (path: string, response: unknown, args: Record<string, unknown>) => Promise<any>;
   redirectGuard?: RedirectGuard;
 }
 async function requestWrite(client: any, hooks: LibraryToolHooks, path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown; authorization?: 'bearer' | 'none' }, token: string | undefined) {

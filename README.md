@@ -170,10 +170,19 @@ Simkl blocks a client from **the entire API** once it sends more than 1,000–10
 - Every upstream `/redirect` attempt, retries included, reserves one unit of a shared, application-wide budget of `SIMKL_REDIRECT_DAILY_BUDGET` (default 500, clamped to 999) over a rolling 24-hour window. Once spent, new lookups fail with a non-retryable `SIMKL_ID_RESOLUTION_BUDGET_EXHAUSTED` error; cached lookups keep working. There is no `/search/id` fallback.
 - The budget is per Worker deployment. Deployments that share one Simkl `client_id` (e.g. staging and production) each get their own counter, so split the budget between them or use separate client IDs.
 
+### Catalog metadata and account preferences
+
+Title details include Simkl's `users_stats` when available. Counts can be null, movie details omit the Watching and On Hold buckets, and Simkl can cache counts for up to two days. TV and anime details also preserve `status_additional` alongside `status`. Detail records and nested related titles keep the nullable `logo` fragment. A usable fragment produces a direct `simkl.in` AVIF URL, also linked in trending and calendar results when present.
+
+The authenticated catalog and history tools reuse the account settings cache. Settings are read with `GET /users/settings` and upgraded on demand for older entries, and refreshed when `/sync/activities` reports a changed `settings.all`. Default mixed discovery, title suggestions, and watchlist searches respect `hide_anime`. Anime results use the preferred display title when the response contains that language. Catalog responses apply spoiler preferences against the fresh per-account library snapshot. If the snapshot cannot establish progress, the configured episode fields and ratings stay hidden.
+
+`simkl_mark_watched` preserves a supplied `watched_at`. With the `now` preference, Simkl uses the request time. With `unknown`, the server sends Simkl's documented placeholder. With `ask`, supply the user's chosen date. With `released`, the server resolves the movie release date or the air date of each specified episode through the catalog cache. If the date cannot be verified, supply `watched_at`. For a legacy episode entry whose media type is ambiguous, use the typed `shows` or `anime` input. History writes use POST, and library and rating reads use the sync endpoints.
+
 ### Custom Lists
 
 Custom Lists need a Simkl PRO or VIP account and an AUTH V2 token; writes also need the `media:write` scope, which this server requests at sign-in. A free account receives an HTTP 200 `premium_only` placeholder on reads; the tools report it as an error and never as list data.
 
+- Before changing a list, the server checks effective permissions in the signed-in user’s owned and collaborative list index. Recommendation lists are read-only. Auto lists reject item changes. Regular lists only accept titles of the configured media type. Use the dedicated favorites tools to change favorite items.
 - `simkl_update_custom_list` sends only the fields you pass. `tags`, `private_tags` and `collaborators` **replace the whole set**, so read the list first and send the complete desired set.
 - New titles are appended in posted order; existing titles keep their place unless `user_position` or `allow_reorder` is used.
 - Item IDs accept Simkl's supported write keys (`simkl`, `imdb`, `tmdb`, `tvdb`, `mal`, …). `slug` is response-only and is rejected.

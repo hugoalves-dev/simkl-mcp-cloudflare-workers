@@ -9,6 +9,7 @@ import type { RewatchRow } from './rewatches.js';
 import { LibrarySyncLimitError, LibraryWriteInvalidationError, SimklAuthRequiredError } from './errors';
 export interface LibraryAdapter {
   read(force?: boolean): Promise<LibraryItems>;
+  readCachedProgress?(expectedToken: string): Promise<LibraryItems | undefined>;
   refresh(): Promise<{ status: 'refreshed' | 'suppressed'; retryAfterSeconds?: number }>;
   readRewatches(): Promise<RewatchRow[]>;
   invalidate(): Promise<void>;
@@ -105,6 +106,12 @@ export function createLibraryAdapter(env: { SIMKL_LIBRARY_CACHE: DurableObjectNa
     async read(force = false) {
       const { object, token } = await stub();
       try { return await object.read(token, force); }
+      catch (error) { throw restoreRpcError(error); }
+    },
+    async readCachedProgress(expectedToken) {
+      const { object, token } = await stub();
+      if (token !== expectedToken) throw new Error('Simkl account changed during catalog read');
+      try { return await object.readCachedProgress(token); }
       catch (error) { throw restoreRpcError(error); }
     },
     async refresh() {

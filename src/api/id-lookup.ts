@@ -1,3 +1,4 @@
+import type { RequestOptions } from './client';
 import { withSimklItemLink } from '../format/media';
 import {
   idResolutionKey, SimklRedirectGuardUnavailableError,
@@ -51,7 +52,7 @@ export function parseSimklRedirect(location?: string | null): { type: SimklDetai
 
 export async function getMediaById(
   client: {
-    request<T = unknown>(path: string, options: Record<string, unknown>): Promise<T>;
+    request<T = unknown>(path: string, options: RequestOptions): Promise<T>;
   },
   args: Record<string, unknown>,
   guard?: RedirectGuard,
@@ -128,7 +129,7 @@ export async function getMediaById(
 const directDetailTypes: Record<string, SimklDetailType> = { movie: 'movies', tv: 'tv', anime: 'anime' };
 
 async function resolveSimklId(
-  client: { request<T = unknown>(path: string, options: Record<string, unknown>): Promise<T> },
+  client: { request<T = unknown>(path: string, options: RequestOptions): Promise<T> },
   query: Record<string, string | number>,
   guard: RedirectGuard | undefined,
 ): Promise<ResolvedSimklId> {

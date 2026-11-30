@@ -94,7 +94,7 @@ export function registerCustomListTools(server: McpServer, service: CustomListsS
   };
 
   server.registerTool('simkl_get_user_custom_lists', {
-    description: `List a user’s custom lists with pagination. Omit user_id for your own account (includes private/unlisted lists and pinned flags). ${BETA} ${NO_POLL}`,
+    description: `List a user’s custom lists with pagination. Omit user_id for your own account (includes private/unlisted lists, pinned flags and effective permissions). Use collaborants=true to include collaborative lists. Offer manual additions only for regular lists with full or add and a matching media_type. Use the favorites tools for favorites. ${BETA} ${NO_POLL}`,
     inputSchema: {
       user_id: z.number().int().positive().optional().describe('Numeric Simkl user ID. Omit for the authenticated account.'),
       page, limit, direction,

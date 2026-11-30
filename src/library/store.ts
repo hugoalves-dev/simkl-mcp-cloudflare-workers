@@ -22,6 +22,7 @@ function isUserProfileSnapshot(value: unknown): value is UserProfileSnapshot {
     || (value.activities.settings.all !== undefined && value.activities.settings.all !== null && !isActivityTimestamp(value.activities.settings.all)))) return false;
   if (value.settingsActivity !== undefined && value.settingsActivity !== null && !isActivityTimestamp(value.settingsActivity)) return false;
   if (value.statsActivity !== undefined && value.statsActivity !== null && !isActivityTimestamp(value.statsActivity)) return false;
+  if (value.settingsPreferencesChecked !== undefined && typeof value.settingsPreferencesChecked !== 'boolean') return false;
   if (value.settings !== undefined && !isRecord(value.settings)) return false;
   if (value.stats !== undefined && !isRecord(value.stats)) return false;
   return true;

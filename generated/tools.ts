@@ -43,6 +43,7 @@ export interface LibraryToolHooks {
   getWatchlist?: (args: Record<string, unknown>) => Promise<string>;
   afterLibraryWrite?: () => Promise<void>;
   write?: (path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown }) => Promise<unknown>;
+  present?: (path: string, response: unknown, args: Record<string, unknown>) => Promise<any>;
   redirectGuard?: RedirectGuard;
 }
 async function requestWrite(client: any, hooks: LibraryToolHooks, path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown; authorization?: 'bearer' | 'none' }, token: string | undefined) {
@@ -61,7 +62,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       { description: 'Get monthly trending titles for one genre from Simkl’s public CDN. Rankings are updated daily, contain up to 500 titles, and have no upstream pagination. The CDN request needs no user token and uses no Simkl daily quota or per-second rate. Supply an exact genre slug from the selected media type’s genre index; returns up to maxResults rich items without fetching details per title.', inputSchema: z.object({ type: z.enum(['tv', 'movies', 'anime']), genre: z.string().min(1).max(100), maxResults: z.number().int().min(1).max(100).optional() }), annotations: { readOnlyHint: true, idempotentHint: true } },
       async (args: any) => {
         try {
-          const result = await getTrendingByGenre(client, args.type, args.genre, args.maxResults);
+          const items = await getTrendingByGenre(client, args.type, args.genre, args.maxResults);
+          const result = await hooks.present?.('/trending/genre', items, args) ?? items;
           return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
         } catch (error) {
           return toMcpErrorResult(error);
@@ -87,7 +89,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         query: { q: args.q, page: args.page, limit: args.limit, extended: args.extended, sort: args.sort },
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/search/:type", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_search_by_text'](result, args);
       return {
@@ -108,7 +110,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       { description: 'Look up one title by a supported media ID (or title) and return its cached Simkl detail record. For occasional lookups only: bulk catalog mapping is unsupported and a shared daily budget blocks it. Pass simkl with type movie/tv/anime to skip resolution. Write tools (scrobble, history, ratings, lists) need no Simkl ID: send the external IDs you already have directly.', inputSchema: z.object({ simkl: z.number().int().positive().optional(), hulu: z.number().int().positive().optional(), netflix: z.number().int().positive().optional(), mal: z.number().int().positive().optional(), tvdb: z.string().optional(), tmdb: z.number().int().positive().optional(), imdb: z.string().regex(/^tt\d+$/).optional(), anidb: z.number().int().positive().optional(), crunchyroll: z.string().optional(), anilist: z.number().int().positive().optional(), kitsu: z.number().int().positive().optional(), livechart: z.number().int().positive().optional(), anisearch: z.number().int().positive().optional(), animeplanet: z.string().optional(), anfo: z.string().optional(), ann: z.number().int().positive().optional(), tvcom: z.string().optional(), zap2it: z.string().optional(), traktslug: z.string().optional(), letterboxd: z.string().optional(), boxd: z.string().optional(), mdl: z.string().optional(), type: z.enum(['show', 'tv', 'movie', 'anime']).optional(), title: z.string().optional(), year: z.number().int().optional(), season: z.number().int().positive().optional(), episode: z.number().int().positive().optional() }), annotations: { readOnlyHint: true, idempotentHint: true } },
       async (args: any) => {
         try {
-          const result = await getMediaById(client, args, hooks.redirectGuard);
+          const detail = await getMediaById(client, args, hooks.redirectGuard);
+          const result = await hooks.present?.('/search/id', detail, args) ?? detail;
           return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
         } catch (error) {
           return toMcpErrorResult(error);
@@ -204,7 +207,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
 
     server.registerTool(
       'simkl_mark_watched',
-      { description: 'Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported.', inputSchema: {
+      { description: 'Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.', inputSchema: {
       allow_rewatch: z.enum(['yes', 'no']).optional().describe('Opt into rewatch tracking. When `yes`, `POST /sync/history` records an additional rewatch session instead of being a no-op for already-watched items, and `GET /sync/all-items` returns one extra entry '),
       skip_auto_watching: z.enum(['yes']).optional().describe('When `yes`, suppresses the implicit episode auto-fill that happens when you POST a show without explicit `seasons`/`episodes`. Use when the client manages episode-level state itself.'),
       movies: z.array(z.object({ title: z.string().optional(), year: z.number().int().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough().optional(), is_rewatch: z.boolean().optional(), rewatch_id: z.number().int().optional(), rewatch_status: z.enum(['active', 'closed', 'completed']).optional() }).passthrough()).optional(),
@@ -337,7 +340,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/tv/trending/:interval", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_trending_shows'](result, args);
       return {
@@ -365,7 +368,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/movies/trending/:interval", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_trending_movies'](result, args);
       return {
@@ -393,7 +396,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/anime/trending/:interval", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_trending_anime'](result, args);
       return {
@@ -421,7 +424,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/tv/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = JSON.stringify(withSimklItemLink(result, 'tv', args.id), null, 2);
       return {
@@ -449,7 +452,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/movies/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = JSON.stringify(withSimklItemLink(result, 'movies', args.id), null, 2);
       return {
@@ -477,7 +480,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/anime/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = JSON.stringify(withSimklItemLink(result, 'anime', args.id), null, 2);
       return {
@@ -505,7 +508,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/tv/episodes/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = JSON.stringify(withTvFinaleDescriptions(result), null, 2);
       return {
@@ -533,7 +536,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         authorization: 'none',
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/anime/episodes/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = JSON.stringify(result, null, 2);
       return {
@@ -563,7 +566,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         query: { type: args.type },
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/tv/best/:filter", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_best_shows'](result, args);
       return {
@@ -593,7 +596,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         query: { type: args.type },
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/anime/best/:filter", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_best_anime'](result, args);
       return {
@@ -653,7 +656,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         query: { page: args.page, limit: args.limit },
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/tv/genres/:genre/:type/:country/:network/:year/:sort", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_shows_by_genre'](result, args);
       return {
@@ -688,7 +691,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         query: { page: args.page, limit: args.limit },
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/anime/genres/:genre/:type/:network/:year/:sort", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_anime_by_genre'](result, args);
       return {
@@ -723,7 +726,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
         query: { page: args.page, limit: args.limit },
         token: getToken()
       });
-      const result = response.data;
+      const result = await hooks.present?.("/movies/genres/:genre/:type/:country/:year/:sort", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
       const formatted = formatters['simkl_get_movies_by_genre'](result, args);
       return {

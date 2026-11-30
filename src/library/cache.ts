@@ -227,6 +227,18 @@ export class SimklLibraryCache extends DurableObject<LibraryCacheEnv> {
     });
   }
 
+  readCachedProgress(accessToken: string) {
+    return this.enqueue(async () => {
+      if (!accessToken) throw new Error('Simkl authentication required');
+      const snapshot = this.store.loadSnapshot();
+      const ttl = parseLibraryCacheTtlSeconds(this.env.SIMKL_LIBRARY_CACHE_TTL_SECONDS) * 1000;
+      const profile = this.store.loadProfile();
+      return snapshot?.forceCheck === false && Date.now() - snapshot.checkedAt < ttl
+        && (!profile || profile.checkedAt <= snapshot.checkedAt || profile.activities.all === snapshot.activities.all)
+        ? snapshot.items : undefined;
+    });
+  }
+
   readItems(): Promise<LibraryItemRow[]> {
     return this.enqueue(async () => {
       if (!this.store.getInitialization()) throw new Error('Library cache is not initialized');

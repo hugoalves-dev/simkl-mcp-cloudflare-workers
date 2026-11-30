@@ -26,6 +26,7 @@ function previousProfile(overrides: Partial<UserProfileSnapshot> = {}): UserProf
     activities: activities(),
     checkedAt,
     settingsActivity: oldSettings,
+    settingsPreferencesChecked: true,
     settings,
     statsActivity: oldAll,
     stats,
@@ -252,4 +253,40 @@ test('missing cached settings are reloaded even with unchanged activity marker',
   expect(paths).toEqual(['/users/settings']);
   expect((result.settings.account as { type: string }).type).toBe('pro');
   expect(result.snapshot.stats).toEqual(stats);
+});
+
+test('a newer library settings watermark refreshes preferences inside the profile TTL', async () => {
+  const changed = {
+    account: { id: 42, anime_title_language: 'en' },
+    preferences: { hide_anime: true, spoilers: { hide_ratings: true }, dashboard: { my_list: { premieres_days: 0 } } },
+  };
+  const paths = upstream([changed]);
+  const librarySnapshot: LibrarySnapshot = {
+    version: 1, items: { shows: [], movies: [], anime: [] },
+    activities: activities(oldAll, changedSettings), checkedAt: checkedAt + 1000, forceCheck: false,
+  };
+  const result = await runSettings(previousProfile(), checkedAt + 2000, librarySnapshot);
+  expect(paths).toEqual(['/users/settings']);
+  expect(result.settings).toEqual(changed);
+  expect(result.snapshot.settingsActivity).toBe(changedSettings);
+});
+
+test('legacy settings are refreshed once even with an unchanged watermark', async () => {
+  const modern = { ...settings, preferences: { hide_anime: true } };
+  const paths = upstream([modern]);
+  const legacy = previousProfile({ settingsPreferencesChecked: undefined });
+  const updated = await runSettings(legacy, checkedAt + 1);
+  expect(updated.settings).toEqual(modern);
+  expect((await runSettings(updated.snapshot, checkedAt + 2)).settings).toEqual(modern);
+  expect(paths).toEqual(['/users/settings']);
+});
+
+test('a failed legacy settings migration can be retried with the same watermark', async () => {
+  const legacy = previousProfile({ settingsPreferencesChecked: undefined });
+  upstream([new Error('settings unavailable')]);
+  await expect(runSettings(legacy, checkedAt + 1)).rejects.toThrow();
+  expect(legacy.settingsPreferencesChecked).toBeUndefined();
+  const paths = upstream([{ ...settings, preferences: { hide_anime: false } }]);
+  expect((await runSettings(legacy, checkedAt + 2)).snapshot.settingsPreferencesChecked).toBe(true);
+  expect(paths).toEqual(['/users/settings']);
 });

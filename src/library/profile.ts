@@ -57,12 +57,14 @@ async function refreshProfile(
   let activities: UserProfileActivities;
   let checkedAt: number;
   let activitySource: ActivitySource;
-  if (validCachedProfile(previous) && isFresh(previous.checkedAt, options.now, options.ttlSeconds)) {
+  const freshLibrary = librarySnapshot && librarySnapshot.forceCheck !== true
+    && isFresh(librarySnapshot.checkedAt, options.now, options.ttlSeconds);
+  if (validCachedProfile(previous) && isFresh(previous.checkedAt, options.now, options.ttlSeconds)
+    && (!freshLibrary || previous.checkedAt >= librarySnapshot.checkedAt)) {
     activities = previous.activities;
     checkedAt = previous.checkedAt;
     activitySource = 'profile_ttl';
-  } else if (librarySnapshot && librarySnapshot.forceCheck !== true
-    && isFresh(librarySnapshot.checkedAt, options.now, options.ttlSeconds)) {
+  } else if (freshLibrary) {
     activities = validateActivities(librarySnapshot.activities);
     checkedAt = librarySnapshot.checkedAt;
     activitySource = 'library_ttl';
@@ -77,7 +79,9 @@ async function refreshProfile(
 
   const settingsActivityValue = isRecord(activities.settings) ? activities.settings.all : undefined;
   const settingsActivity = validMarker(settingsActivityValue) ? settingsActivityValue : undefined;
-  const settingsRefreshed = !previous?.settings || previous.settingsActivity !== settingsActivity;
+  const legacySettings = previous?.settings && !isRecord(previous.settings.preferences)
+    && previous.settingsPreferencesChecked !== true;
+  const settingsRefreshed = !previous?.settings || legacySettings || previous.settingsActivity !== settingsActivity;
   const settings = settingsRefreshed ? await getCurrentUserSettings(client, token) : previous!.settings!;
   if (!isRecord(settings)) throw new Error('Invalid Simkl user settings response');
 
@@ -93,6 +97,7 @@ async function refreshProfile(
     checkedAt,
     ...(settingsActivity === undefined ? {} : { settingsActivity }),
     settings,
+    settingsPreferencesChecked: true,
     ...(stats === undefined ? {} : {
       ...(statsUserId !== undefined ? { statsActivity: activities.all } : previous?.statsActivity === undefined ? {} : { statsActivity: previous.statsActivity }),
       stats,
