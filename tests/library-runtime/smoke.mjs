@@ -20,6 +20,7 @@ const calls = [];
 let active = 0;
 let peak = 0;
 let memo;
+let lastWatchedAt;
 let failMemoDelta = false;
 let lockOnce = true;
 function runtime() {
@@ -52,11 +53,20 @@ function runtime() {
           return Response.json({ updated: { movies: 1, shows: 0, statuses: [{ request: body.movies[0] }] },
             not_found: { movies: [], shows: [], episodes: [] }, errors: [] }, { status: 201 });
         }
+        if (url.pathname === '/sync/history/edit-dates') {
+          const body = await request.json();
+          lastWatchedAt = body.movies[0].watched_at;
+          // The second edit models a 201 that also refuses part of the batch.
+          const errors = lastWatchedAt === '1970-01-01T00:00:01Z' ? [] : [{ request: { ids: { simkl: 7 } }, error: { code: 'too_soon' } }];
+          return Response.json({ updated: { movies: 1, episodes: 0, statuses: [{ request: body.movies[0] }] },
+            not_found: { movies: [], shows: [], episodes: [] }, errors }, { status: 201 });
+        }
         if (url.pathname === '/sync/all-items/movies' && url.searchParams.has('date_from')) {
           assert.equal(url.searchParams.get('date_from'), '2026-10-09T11:59:59.000Z');
           assert.equal(url.searchParams.get('memos'), 'yes');
           if (failMemoDelta) return new Response('read unavailable', { status: 429 });
-          return Response.json({ movies: [{ movie: { title: 'Fixture', ids: { simkl: 42 } }, status: 'completed', memo }] });
+          return Response.json({ movies: [{ movie: { title: 'Fixture', ids: { simkl: 42 } }, status: 'completed', memo,
+            ...(lastWatchedAt ? { last_watched_at: lastWatchedAt } : {}) }] });
         }
         if (url.pathname === '/sync/history') return new Response('upstream down', { status: 502 });
         if (url.pathname === '/lists/404') return Response.json({ error: 'url_failed', code: 404, message: 'List not found' }, { status: 404 });
@@ -180,6 +190,16 @@ try {
   const beforeRecovery = calls.length;
   assert.deepEqual((await cachedItems()).movies[0].memo, {});
   assert.deepEqual(calls.slice(beforeRecovery), ['/sync/activities', '/sync/all-items/movies']);
+  // Unknown and real watch dates are edited in place and reconcile the cache on full and partial success.
+  const editDate = async value => (await mf.dispatchFetch(`https://fixture.worker.invalid/?edit-date=${encodeURIComponent(value)}`)).json();
+  for (const [value, errors] of [['1970-01-01T00:00:01Z', 0], ['2026-10-01T20:00:00.000Z', 1]]) {
+    const beforeDateEdit = calls.length;
+    const edited = await editDate(value);
+    assert.equal(edited.errors.length, errors);
+    assert.equal(edited.cache_reconciliation, undefined);
+    assert.deepEqual(calls.slice(beforeDateEdit), ['/sync/history/edit-dates', '/sync/activities', '/sync/all-items/movies']);
+    assert.equal((await cachedItems()).movies[0].last_watched_at, value);
+  }
   console.log('PASS: Worker RPC, coalescing, per-user isolation, settings eligibility, and SQLite persistence after reconstruction');
 } finally {
   if (mf) await mf.dispose();

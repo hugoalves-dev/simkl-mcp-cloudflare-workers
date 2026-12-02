@@ -126,6 +126,17 @@ test('cached progress reveals watched episodes and ratings without revealing oth
   expect(applySpoilerPreferences(detail, settings)).toEqual({});
 });
 
+test('an unknown watch date still counts as watched, unlike a missing one', () => {
+  const settings = { spoilers: { hide_episode_titles: true, hide_ratings: true } };
+  const episode = { season: 1, episode: 1, title: 'Pilot' };
+  const detail = { ratings: { imdb: { rating: 8 } } };
+  const progress = (watched_at?: string) => ({ seasons: [{ number: 1, episodes: [{ number: 1, ...(watched_at ? { watched_at } : {}) }] }] });
+  expect(applySpoilerPreferences([episode], settings, true, progress('1970-01-01T00:00:01Z'))).toEqual([episode]);
+  expect(applySpoilerPreferences([episode], settings, true, progress())).toEqual([{ season: 1, episode: 1 }]);
+  expect(applySpoilerPreferences(detail, settings, false, { status: 'watching', last_watched_at: '1970-01-01T00:00:01Z' })).toEqual(detail);
+  expect(applySpoilerPreferences(detail, settings, false, { status: 'watching' })).toEqual({});
+});
+
 test('anime filtering removes identified suggestions without changing the catalog payload', async () => {
   const { hideAnimeSuggestions } = await import('../src/library/preferences');
   const response = { title: 'Film', similar: [{ title: 'Other film' }, { title: 'Anime', anime_type: 'movie' }] };

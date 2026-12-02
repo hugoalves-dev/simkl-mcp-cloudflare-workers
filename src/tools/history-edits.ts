@@ -4,6 +4,7 @@ import { SimklApiError } from '../api/client';
 import { toMcpErrorResult } from '../api/errors';
 import { hasValidMediaIds } from '../api/rewatches';
 import type { LibraryAdapter } from '../library/adapter';
+import { UNKNOWN_WATCHED_AT } from '../library/preferences';
 
 const id = z.number().int().positive();
 const target = {
@@ -11,11 +12,17 @@ const target = {
   title: z.string().optional(),
   year: z.number().int().optional(),
 };
+// Simkl stores any instant on 1970-01-01 or 1970-01-02 UTC as its "Very long time ago" placeholder.
+const UNKNOWN_UNTIL = Date.parse('1970-01-03T00:00:00Z');
 const utc = z.iso.datetime({ offset: true }).refine(value => Number.isFinite(Date.parse(value)))
-  .transform(value => new Date(value).toISOString());
-const watchDate = utc.refine(value => value !== '1970-01-01T00:00:01.000Z', 'Simkl does not support editing to the unknown watch date');
-const episode = z.strictObject({ number: z.number().int().nonnegative(), watched_at: watchDate });
-const dateFields = { ...target, added_at: utc.optional(), watched_at: watchDate.optional(), rewatch_id: id.optional() };
+  .transform(value => {
+    const time = Date.parse(value);
+    return time >= 0 && time < UNKNOWN_UNTIL ? UNKNOWN_WATCHED_AT : new Date(time).toISOString();
+  });
+const date = z.union([z.literal('unknown').transform(() => UNKNOWN_WATCHED_AT), utc])
+  .describe('ISO 8601 date-time, or "unknown" when the user does not remember (Simkl shows "Very long time ago").');
+const episode = z.strictObject({ number: z.number().int().nonnegative(), watched_at: date });
+const dateFields = { ...target, added_at: date.optional(), watched_at: date.optional(), rewatch_id: id.optional() };
 const movieDate = z.strictObject(dateFields).refine(item => item.added_at || item.watched_at, 'Supply a date to edit');
 const showDate = z.strictObject({
   ...dateFields,
@@ -97,7 +104,7 @@ export function registerHistoryEditTools(
     }
   }
   server.registerTool('simkl_edit_watch_dates', {
-    description: 'Edit dates on existing Simkl library items. Use a rewatch_id only after the user chooses an existing session. Simkl saves future dates as now. Rewatch edits must respect the two-day gap.',
+    description: 'Edit dates on existing Simkl library items in place; never remove and re-add a title to change its dates. Use "unknown" for watched_at or added_at when the user does not remember the date. Use a rewatch_id only after the user chooses an existing session. Simkl saves future dates as now. Rewatch dates must not precede the original watch and must respect the two-day gap; "unknown" is exempt from both.',
     inputSchema: editWatchDatesInput,
     annotations,
   }, async body => edit('/sync/history/edit-dates', body,
