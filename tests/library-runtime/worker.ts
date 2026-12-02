@@ -42,6 +42,14 @@ export default {
         return Response.json(toMcpErrorResult(error));
       }
     }
+    const watchedAt = new URL(request.url).searchParams.get('edit-date');
+    if (watchedAt !== null) {
+      const client = new SimklClient({ baseUrl: 'https://fixture.simkl.invalid', clientId: 'fixture-app' });
+      const adapter = createLibraryAdapter(env, client, () => ({ simklToken: 'fixture-operation-token', simklUserId: userId }));
+      return Response.json(await adapter.write('/sync/history/edit-dates', {
+        method: 'POST', body: { movies: [{ ids: { simkl: 42 }, watched_at: watchedAt }] },
+      }));
+    }
     if (new URL(request.url).searchParams.has('items')) {
       return Response.json(await object.read('fixture-operation-token'));
     }

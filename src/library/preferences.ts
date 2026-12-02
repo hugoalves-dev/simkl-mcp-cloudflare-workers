@@ -5,7 +5,7 @@ export function userPreferences(settings: Record<string, unknown>): Record<strin
   return isRecord(settings.preferences) ? settings.preferences : {};
 }
 
-const UNKNOWN_WATCHED_AT = '1970-01-01T00:00:01Z';
+export const UNKNOWN_WATCHED_AT = '1970-01-01T00:00:01Z';
 const historyBuckets = { movies: 'movies', shows: 'tv', anime: 'anime', episodes: 'tv' } as const;
 
 export function applyHistoryDatePreferences(body: unknown, preferences: Record<string, unknown>): unknown {

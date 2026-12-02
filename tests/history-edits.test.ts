@@ -22,10 +22,34 @@ test('date batches normalize UTC and accept movie, episode, anime and session ed
   expect(parsed.movies?.[1].added_at).toBe(normalized);
   expect(parsed.shows?.[0].episodes?.[0].watched_at).toBe(normalized);
   expect(parsed.anime?.[0].seasons?.[0].episodes[0].watched_at).toBe(normalized);
-  for (const value of ['2026-02-30T00:00:00Z', '2026-10-15', '1970-01-01T01:00:01+01:00']) {
+  for (const value of ['2026-02-30T00:00:00Z', '2026-10-15', 'Unknown', null, '']) {
     expect(editWatchDatesInput.safeParse({ movies: [{ ids, watched_at: value }] }).success).toBe(false);
   }
   expect(editWatchDatesInput.safeParse({ shows: [{ ids, watched_at: timestamp }] }).success).toBe(false);
+});
+
+test('unknown dates normalize to the Simkl placeholder for movies, episodes, added_at and rewatch sessions', () => {
+  const unknown = '1970-01-01T00:00:01Z';
+  const parsed = editWatchDatesInput.parse({
+    movies: [{ ids, watched_at: 'unknown', added_at: 'unknown' }, { ids, rewatch_id: 9, watched_at: 'unknown' }],
+    shows: [{ ids, rewatch_id: 11, watched_at: 'unknown', seasons: [{ number: 1, episodes: [{ number: 1, watched_at: 'unknown' }] }] }],
+    anime: [{ ids, rewatch_id: 10, added_at: 'unknown', episodes: [{ number: 3, watched_at: 'unknown' }] }],
+  });
+  expect(parsed.movies?.[0]).toEqual({ ids, watched_at: unknown, added_at: unknown });
+  expect(parsed.movies?.[1].watched_at).toBe(unknown);
+  expect(parsed.shows?.[0].watched_at).toBe(unknown);
+  expect(parsed.shows?.[0].seasons?.[0].episodes[0].watched_at).toBe(unknown);
+  expect(parsed.anime?.[0].added_at).toBe(unknown);
+  expect(parsed.anime?.[0].episodes?.[0].watched_at).toBe(unknown);
+  // Simkl collapses any instant on 1970-01-01 or 1970-01-02 UTC into the placeholder.
+  for (const value of ['1970-01-01T00:00:01Z', '1970-01-01T01:00:01+01:00', '1970-01-02T23:59:59Z']) {
+    expect(editWatchDatesInput.parse({ movies: [{ ids, watched_at: value }] }).movies?.[0].watched_at).toBe(unknown);
+  }
+  for (const [value, expected] of [['1970-01-03T00:00:00Z', '1970-01-03T00:00:00.000Z'], ['1999-12-31T23:59:59Z', '1999-12-31T23:59:59.000Z']]) {
+    expect(editWatchDatesInput.parse({ movies: [{ ids, watched_at: value }] }).movies?.[0].watched_at).toBe(expected);
+  }
+  expect(editWatchDatesInput.parse({ movies: [{ ids, added_at: 'unknown' }] }).movies?.[0]).not.toHaveProperty('watched_at');
+  expect(editWatchDatesInput.safeParse({ shows: [{ ids, watched_at: 'unknown' }] }).success).toBe(false);
 });
 
 test('memo requests preserve omission and accept explicit privacy and clearing', () => {
@@ -77,6 +101,12 @@ test('registered tools gate writes by scope and preserve mixed 201 results', asy
     expect((await client.callTool(request)).structuredContent).toEqual({ ...result, outcome: 'partial_success' });
     expect(calls).toEqual([['/sync/history/edit-dates', {
       method: 'POST', body: { movies: [{ ids, rewatch_id: 10, watched_at: normalized }] },
+    }, 'token']]);
+    calls.length = 0;
+    const unknownEdit = { name: 'simkl_edit_watch_dates', arguments: { movies: [{ ids, rewatch_id: 10, watched_at: 'unknown' }] } };
+    expect((await client.callTool(unknownEdit)).structuredContent).toEqual({ ...result, outcome: 'partial_success' });
+    expect(calls).toEqual([['/sync/history/edit-dates', {
+      method: 'POST', body: { movies: [{ ids, rewatch_id: 10, watched_at: '1970-01-01T00:00:01Z' }] },
     }, 'token']]);
   } finally {
     await client.close();
