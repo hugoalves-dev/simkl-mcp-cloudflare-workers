@@ -2266,7 +2266,7 @@
         "description": "One item in the user's library. The exact set of fields present depends on the `extended` query parameter:\n\n- **no `extended`** (default): metadata fields + `<show|movie>` block with `ids` + watch state\n- **`extended=simkl_ids_only`**: ONLY `<show|movie>.ids: {simkl, slug}` — smallest payload, ideal for `date_from` deltas\n- **`extended=ids_only`**: ONLY `<show|movie>.ids` including all external IDs (imdb, tmdb, tvdb, mal, anidb, anilist, kitsu)\n- **`extended=full`**: adds `<show|movie>.runtime` and (for shows/anime with episodes loaded) `seasons[].episodes[]`\n- **`extended=full_anime_seasons`**: same as `full` plus `mapped_tvdb_seasons` on anime entries",
         "properties": {
           "added_to_watchlist_at": {
-            "description": "ISO-8601 timestamp when the user added this item to their watchlist. **Type 4 null** — `null` for legacy entries without a recorded add-time. See [Null and missing values](/conventions/null-values).",
+            "description": "Type 4 null — no add date on file (older entries saved without one). See [Null and missing values](/conventions/null-values). ISO-8601 timestamp when the user added this item to their watchlist. `1970-01-01T00:00:01Z` is the [\"Very long time ago\"](/conventions/dates#very-long-time-ago) placeholder: the user doesn't remember when.",
             "example": "2026-05-15T00:35:15Z",
             "format": "date-time",
             "type": [
@@ -28222,7 +28222,7 @@
     },
     "/sync/history/edit-dates": {
       "post": {
-        "description": "Needs an [AUTH V2](/api-reference/auth-v2) user token with the `media:write` [scope](/api-reference/oauth2-scopes).\n\nChanges the dates on titles that are **already in the user's library** — when a movie was watched, when episodes were watched, when a title was added, or the dates of a rewatch session. **Nothing is marked watched, added or removed:** status, progress and counts stay as they are. To record a new watch use [`POST /sync/history`](/api-reference/simkl/add-to-history).\n\n#### What each field changes\n\n| Send | Changes | Applies to |\n|---|---|---|\n| `added_at` | When the title was added to the library — `added_to_watchlist_at` in [`/sync/all-items`](/api-reference/simkl/get-all-items) | Any movie or show in the library |\n| `watched_at` on a movie | The movie's watch date — `last_watched_at` | Completed movies. Any other status is refused in `errors` as `not_completed` |\n| `seasons[].episodes[].watched_at` | Those episodes' watch dates (read them with `extended=full&episode_watched_at=yes`). The show's `last_watched_at` follows its latest episode | Watched episodes. Unwatched ones come back in `not_found.episodes` |\n| `rewatch_id` with `watched_at` / `added_at` | That rewatch session's date, and when it started. The original watch is not touched | The user's own sessions |\n| `rewatch_id` with `seasons` | Those episodes' dates inside that session. The session's date follows its latest episode | Episodes in that session |\n\nA show has no watch date of its own to set: it always follows its latest episode.\n\nTitles are matched by their IDs exactly as on `POST /sync/history`. A flat `episodes[]` on a show is shorthand for season 1, and anime accept TVDB numbering with `use_tvdb_anime_seasons`.\n\n#### Dates\n\nISO 8601 in UTC, e.g. `2024-04-04T10:00:00Z`. A date in the future is saved as now. Sending the date a title already has counts as updated. The [\"Very long time ago\"](/conventions/dates#very-long-time-ago) placeholder cannot be set here as a movie's or episode's watch date.\n\n#### Rewatch rules\n\nA rewatch date follows the same rules as [recording a rewatch](/guides/rewatches#the-2-day-gap): it cannot be earlier than the original watch (`before_original`), or within 2 days of the original watch or of another session (`too_soon`). Inside a session the check runs for each episode. `ref_date` is the date it clashes with, `min_gap_days` the required gap.\n\n<Note>\n**One call at a time per user.** A second `edit-dates` call for the same user waits for the first to finish; after 20 seconds it is refused with `400` `RATE_LIMIT`. Retry it then.\n</Note>\n\n#### Response\n\nAlways `201`, whatever happened to each item. `updated.statuses[]` echoes every title that was updated; `not_found` echoes what could not be used; `errors[]` holds items that were found but refused, with the reason. Check all three.\n\n**Every change moves that title's status bucket in [`/sync/activities`](/api-reference/simkl/get-activities)** (`movies.completed` for a completed movie, and so on). Save the new timestamps after writing, so your next sync does not refetch what you just changed. One item can appear in two places — a plan-to-watch movie whose `added_at` was saved is in `updated`, and its refused `watched_at` in `errors`.",
+        "description": "Needs an [AUTH V2](/api-reference/auth-v2) user token with the `media:write` [scope](/api-reference/oauth2-scopes).\n\nChanges the dates on titles that are **already in the user's library** — when a movie was watched, when episodes were watched, when a title was added, or the dates of a rewatch session. **Nothing is marked watched, added or removed:** status, progress and counts stay as they are. To record a new watch use [`POST /sync/history`](/api-reference/simkl/add-to-history).\n\n#### What each field changes\n\n| Send | Changes | Applies to |\n|---|---|---|\n| `added_at` | When the title was added to the library — `added_to_watchlist_at` in [`/sync/all-items`](/api-reference/simkl/get-all-items) | Any movie or show in the library |\n| `watched_at` on a movie | The movie's watch date — `last_watched_at` | Completed movies. Any other status is refused in `errors` as `not_completed` |\n| `seasons[].episodes[].watched_at` | Those episodes' watch dates (read them with `extended=full&episode_watched_at=yes`). The show's `last_watched_at` follows its latest episode | Watched episodes. Unwatched ones come back in `not_found.episodes` |\n| `rewatch_id` with `watched_at` / `added_at` | That rewatch session's date, and when it started. The original watch is not touched | The user's own sessions |\n| `rewatch_id` with `seasons` | Those episodes' dates inside that session. The session's date follows its latest episode | Episodes in that session |\n\nA show has no watch date of its own to set: it always follows its latest episode.\n\nTitles are matched by their IDs exactly as on `POST /sync/history`. A flat `episodes[]` on a show is shorthand for season 1, and anime accept TVDB numbering with `use_tvdb_anime_seasons`.\n\n#### Dates\n\nISO 8601 in UTC, e.g. `2024-04-04T10:00:00Z`. A date in the future is saved as now. Sending the date a title already has counts as updated.\n\n**\"Very long time ago\".** When the user doesn't remember when they watched something, send `1970-01-01T00:00:01Z`, the [\"Very long time ago\"](/conventions/dates#very-long-time-ago) placeholder, as a movie's or an episode's `watched_at`, in the main watch or in a rewatch session. It also works as `added_at`, on a title or a rewatch session. Any date on 1970-01-01 or 1970-01-02 is saved as the placeholder, and [`/sync/all-items`](/api-reference/simkl/get-all-items) returns it as `1970-01-01T00:00:01Z` in `last_watched_at` and `added_to_watchlist_at`.\n\n#### Rewatch rules\n\nA rewatch date follows the same rules as [recording a rewatch](/guides/rewatches#the-2-day-gap): it cannot be earlier than the original watch (`before_original`), or within 2 days of the original watch or of another session (`too_soon`). Inside a session the check runs for each episode. `ref_date` is the date it clashes with, `min_gap_days` the required gap. The \"Very long time ago\" placeholder is not a real time, so these rules do not apply to it.\n\n<Note>\n**One call at a time per user.** A second `edit-dates` call for the same user waits for the first to finish; after 20 seconds it is refused with `400` `RATE_LIMIT`. Retry it then.\n</Note>\n\n#### Response\n\nAlways `201`, whatever happened to each item. `updated.statuses[]` echoes every title that was updated; `not_found` echoes what could not be used; `errors[]` holds items that were found but refused, with the reason. Check all three.\n\n**Every change moves that title's status bucket in [`/sync/activities`](/api-reference/simkl/get-activities)** (`movies.completed` for a completed movie, and so on). Save the new timestamps after writing, so your next sync does not refetch what you just changed. One item can appear in two places — a plan-to-watch movie whose `added_at` was saved is in `updated`, and its refused `watched_at` in `errors`.",
         "operationId": "post-sync-history-edit-dates",
         "parameters": [
           {
@@ -28308,6 +28308,21 @@
                     ]
                   }
                 },
+                "movie_long_ago": {
+                  "summary": "Set a watch date to \"Very long time ago\"",
+                  "value": {
+                    "movies": [
+                      {
+                        "ids": {
+                          "imdb": "tt0390384"
+                        },
+                        "title": "Primer",
+                        "watched_at": "1970-01-01T00:00:01Z",
+                        "year": 2004
+                      }
+                    ]
+                  }
+                },
                 "movie_not_completed": {
                   "summary": "A movie that is not completed",
                   "value": {
@@ -28331,7 +28346,7 @@
                         "ids": {
                           "imdb": "tt0390384"
                         },
-                        "rewatch_id": 881580,
+                        "rewatch_id": 890830,
                         "title": "Primer",
                         "watched_at": "2024-05-10T10:00:00Z",
                         "year": 2004
@@ -28347,7 +28362,7 @@
                         "ids": {
                           "imdb": "tt0390384"
                         },
-                        "rewatch_id": 881580,
+                        "rewatch_id": 890830,
                         "title": "Primer",
                         "watched_at": "2024-05-02T10:00:00Z",
                         "year": 2004
@@ -28459,6 +28474,34 @@
                       }
                     }
                   },
+                  "movie_long_ago": {
+                    "description": "The movie's `last_watched_at` is now `1970-01-01T00:00:01Z`, the placeholder for a watch the user doesn't remember the date of.",
+                    "summary": "Set a watch date to \"Very long time ago\"",
+                    "value": {
+                      "errors": [],
+                      "not_found": {
+                        "episodes": [],
+                        "movies": [],
+                        "shows": []
+                      },
+                      "updated": {
+                        "episodes": 0,
+                        "movies": 1,
+                        "statuses": [
+                          {
+                            "request": {
+                              "ids": {
+                                "imdb": "tt0390384"
+                              },
+                              "title": "Primer",
+                              "watched_at": "1970-01-01T00:00:01Z",
+                              "year": 2004
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
                   "movie_not_completed": {
                     "description": "A plan-to-watch movie has no watch date to move.",
                     "summary": "A movie that is not completed",
@@ -28511,7 +28554,7 @@
                               "ids": {
                                 "imdb": "tt0390384"
                               },
-                              "rewatch_id": 881580,
+                              "rewatch_id": 890830,
                               "title": "Primer",
                               "watched_at": "2024-05-10T10:00:00Z",
                               "year": 2004
@@ -28536,7 +28579,7 @@
                             "ids": {
                               "imdb": "tt0390384"
                             },
-                            "rewatch_id": 881580,
+                            "rewatch_id": 890830,
                             "title": "Primer",
                             "watched_at": "2024-05-02T10:00:00Z",
                             "year": 2004
@@ -28662,6 +28705,11 @@
             "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"watched_at\": \"2024-04-04T10:00:00Z\",\n      \"added_at\": \"2023-12-24T18:30:00Z\"\n    }\n  ]\n}'"
           },
           {
+            "label": "movie_long_ago",
+            "lang": "curl",
+            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"watched_at\": \"1970-01-01T00:00:01Z\"\n    }\n  ]\n}'"
+          },
+          {
             "label": "episodes",
             "lang": "curl",
             "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"shows\": [\n    {\n      \"title\": \"Fleabag\",\n      \"year\": 2016,\n      \"ids\": {\n        \"imdb\": \"tt5687612\"\n      },\n      \"seasons\": [\n        {\n          \"number\": 1,\n          \"episodes\": [\n            {\n              \"number\": 2,\n              \"watched_at\": \"2024-04-04T10:00:00Z\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}'"
@@ -28679,12 +28727,12 @@
           {
             "label": "rewatch",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 881580,\n      \"watched_at\": \"2024-05-10T10:00:00Z\"\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 890830,\n      \"watched_at\": \"2024-05-10T10:00:00Z\"\n    }\n  ]\n}'"
           },
           {
             "label": "rewatch_too_soon",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 881580,\n      \"watched_at\": \"2024-05-02T10:00:00Z\"\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"movies\": [\n    {\n      \"title\": \"Primer\",\n      \"year\": 2004,\n      \"ids\": {\n        \"imdb\": \"tt0390384\"\n      },\n      \"rewatch_id\": 890830,\n      \"watched_at\": \"2024-05-02T10:00:00Z\"\n    }\n  ]\n}'"
           }
         ],
         "x-mint": {

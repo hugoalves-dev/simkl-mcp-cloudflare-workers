@@ -5870,11 +5870,13 @@ Titles are matched by their IDs exactly as on `POST /sync/history`. A flat `epis
 
 #### Dates
 
-ISO 8601 in UTC, e.g. `2024-04-04T10:00:00Z`. A date in the future is saved as now. Sending the date a title already has counts as updated. The ["Very long time ago"](/conventions/dates#very-long-time-ago) placeholder cannot be set here as a movie's or episode's watch date.
+ISO 8601 in UTC, e.g. `2024-04-04T10:00:00Z`. A date in the future is saved as now. Sending the date a title already has counts as updated.
+
+**"Very long time ago".** When the user doesn't remember when they watched something, send `1970-01-01T00:00:01Z`, the ["Very long time ago"](/conventions/dates#very-long-time-ago) placeholder, as a movie's or an episode's `watched_at`, in the main watch or in a rewatch session. It also works as `added_at`, on a title or a rewatch session. Any date on 1970-01-01 or 1970-01-02 is saved as the placeholder, and [`/sync/all-items`](/api-reference/simkl/get-all-items) returns it as `1970-01-01T00:00:01Z` in `last_watched_at` and `added_to_watchlist_at`.
 
 #### Rewatch rules
 
-A rewatch date follows the same rules as [recording a rewatch](/guides/rewatches#the-2-day-gap): it cannot be earlier than the original watch (`before_original`), or within 2 days of the original watch or of another session (`too_soon`). Inside a session the check runs for each episode. `ref_date` is the date it clashes with, `min_gap_days` the required gap.
+A rewatch date follows the same rules as [recording a rewatch](/guides/rewatches#the-2-day-gap): it cannot be earlier than the original watch (`before_original`), or within 2 days of the original watch or of another session (`too_soon`). Inside a session the check runs for each episode. `ref_date` is the date it clashes with, `min_gap_days` the required gap. The "Very long time ago" placeholder is not a real time, so these rules do not apply to it.
 
 <Note>
 **One call at a time per user.** A second `edit-dates` call for the same user waits for the first to finish; after 20 seconds it is refused with `400` `RATE_LIMIT`. Retry it then.
@@ -12461,6 +12463,16 @@ For broader Simkl product news — apps, features, releases — follow [**@Simkl
 
 Use the **filter** in the right rail to narrow this changelog by tag.
 
+**2026-12-01**
+
+Set a watch date to Very long time ago
+
+Improvement
+
+**"Very long time ago" in edit-dates**
+
+[`POST /sync/history/edit-dates`](/api-reference/simkl/edit-history-dates) now accepts `1970-01-01T00:00:01Z`, the ["Very long time ago"](/conventions/dates#very-long-time-ago) placeholder, as a movie's or an episode's `watched_at`, for a watch the user doesn't remember the date of, and as `added_at`. Change an existing date to it directly; there is no need to remove and re-add the title. It works in rewatch sessions too, and the rewatch date rules don't apply to it. [`/sync/all-items`](/api-reference/simkl/get-all-items) returns it as `1970-01-01T00:00:01Z` in both `last_watched_at` and `added_to_watchlist_at`.
+
 **2026-11-29**
 
 Finer show status
@@ -13342,7 +13354,7 @@ That way most launches do **zero** extra calls (the activities check is the chea
 1970-01-01T00:00:01Z
 ```
 
-Simkl uses this near-epoch timestamp as a **deliberate placeholder** meaning *"the user watched this but doesn't remember when"* — typically because they watched the title years ago and don't recall the precise date. It is **not** a NULL, a bug, or missing data. It can appear on any field that carries a watch timestamp: `watched_at`, `last_watched_at`, per-episode `watched_at` inside `seasons[].episodes[]`, and similar.
+Simkl uses this near-epoch timestamp as a **deliberate placeholder** meaning *"the user watched this but doesn't remember when"* — typically because they watched the title years ago and don't recall the precise date. It is **not** a NULL, a bug, or missing data. It can appear on any field that carries a watch timestamp: `watched_at`, `last_watched_at`, per-episode `watched_at` inside `seasons[].episodes[]`, and similar. On `added_to_watchlist_at` it means the user doesn't remember when they added the title.
 
 **On simkl.com,** the "When did you watch this?" date picker offers it as a smart-suggestion card labelled **"Very long time ago"** with the helper line *"I don't remember"*. That's the canonical user-facing label — clients should mirror it (translated to the user's locale).
 
@@ -13359,6 +13371,8 @@ When a user picks the "Very long time ago / I don't remember" option in your app
 ```
 
 Simkl stores this as a *"watched, date unknown"* entry and treats it consistently across the API and the simkl.com UI.
+
+To change a watch that is already recorded to the placeholder, send the same value as `watched_at` on [`POST /sync/history/edit-dates`](/api-reference/simkl/edit-history-dates). It works for a movie, for episodes and in rewatch sessions, and as `added_at` for the date a title was added, so there is no need to remove and re-add the title.
 
 ### Reading the placeholder
 
@@ -19667,7 +19681,7 @@ Real users do unusual things, clients have bugs, and networks drop. The behaviou
 > }
 > ```
 >
-> Use it rather than removing and re-adding a watch: removing takes the title out of the library, memo included.
+> Use it rather than removing and re-adding a watch, including to change a date to the ["Very long time ago"](/conventions/dates#very-long-time-ago) placeholder `1970-01-01T00:00:01Z`: removing takes the title out of the library, memo included.
 
 > [accordion] Set or clear a memo
 >
