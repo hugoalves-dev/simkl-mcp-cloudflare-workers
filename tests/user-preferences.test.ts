@@ -158,12 +158,14 @@ test('release date preparation never falls back to native coordinates for extern
   const settings = { default_watched_date: { tv: 'released' } };
   const client = { request: async () => [
     { season: 1, episode: 1, date: '2026-01-01' },
-    { season: 2, episode: 3, tmdb: { season: 1, episode: 1 }, date: '2026-02-01' },
+    { season: 2, episode: 3, date: '2026-02-01' },
   ] };
   const parent = { ids: { simkl: 5 }, use_tmdb_seasons: true };
   const body = { shows: [{ ...parent, episodes: [{ number: 1 }] }] };
-  expect(await prepareHistoryDates(body, settings, client as any)).toEqual({ shows: [{ ...parent, episodes: [{ number: 1, watched_at: '2026-02-01T00:00:00.000Z' }] }] });
-  await expect(prepareHistoryDates({ shows: [{ ...parent, episodes: [{ number: 2 }] }] }, settings, client as any)).rejects.toThrow('could not be verified');
+  const cached = async () => ({ movies: [], anime: [], shows: [{ show: { ids: { simkl: 5 } }, seasons: [{ number: 2, episodes: [{ number: 3, tmdb: { season: 1, episode: 1 } }] }] }] });
+  expect(await prepareHistoryDates(body, settings, client as any, undefined, cached)).toEqual({ shows: [{ ...parent, episodes: [{ number: 1, watched_at: '2026-02-01T00:00:00.000Z' }] }] });
+  await expect(prepareHistoryDates(body, settings, client as any)).rejects.toThrow('could not be verified');
+  await expect(prepareHistoryDates({ shows: [{ ...parent, episodes: [{ number: 2 }] }] }, settings, client as any, undefined, cached)).rejects.toThrow('could not be verified');
   await expect(prepareHistoryDates({ shows: [{ ...parent, episodes: [{ ids: { tmdb: 62086 }, number: 1 }] }] }, settings, client as any)).rejects.toThrow('could not be verified');
   const explicit = { episodes: [{ ids: { tmdb: 62086 }, watched_at: '2026-01-01T00:00:00Z' }] };
   expect(await prepareHistoryDates(explicit, settings, client as any)).toEqual(explicit);
