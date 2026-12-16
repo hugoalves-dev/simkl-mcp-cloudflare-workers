@@ -218,7 +218,7 @@ Item-level lookups for when you already know which anime you want. Both are Clou
 
 > [card] [Episode list](/api-reference/simkl/get-anime-episodes)
 >
-> `GET /anime/episodes/{id}` — every episode with `aired` flags and airdates. Specials appear with `type: "special"`.
+> `GET /anime/episodes/{id}` — every episode with `aired` flags, airdates and each episode's IMDb rating. Specials appear with `type: "special"`.
 
 If you only have an external ID (MAL, AniDB, AniList, Kitsu, etc.), resolve it to a Simkl ID via [`GET /redirect`](/api-reference/redirect) first — header-only, Cloudflare-cached, and the canonical resolver.
 
@@ -5533,6 +5533,13 @@ To read memos back, call `GET /sync/all-items?memos=yes` — see the [Sync guide
 | `rewatch_id` | int | Add to this rewatch session — the id from an earlier response or a `/sync/all-items?allow_rewatch=yes` row. Needs `?allow_rewatch=yes`. |
 | `rewatch_status` | string | Set the session's state: `active`, `closed`, or for movies `completed`. Needs `?allow_rewatch=yes`. |
 | `use_tvdb_anime_seasons` | bool *(anime-only, optional)* | Default `false` (AniDB sequential — flat single-season). Set `true` to interpret `season`/`number` as TVDB per-season numbering. **Only needed when your source uses TVDB-style numbering AND the title is multi-season in TVDB** (e.g. Demon Slayer S2 Entertainment District). Single-season anime and AniDB-sequential inputs work without this flag. Use when syncing from Plex/Sonarr/Kodi/Jellyfin. |
+| `use_tmdb_seasons` | bool *(optional)* | Default `false`. Set `true` when the item's `season` / `number` are TMDB's numbering. See **Episodes by their own ID, and TMDB numbering** below. |
+
+#### Episodes by their own ID, and TMDB numbering
+
+An episode can be named by its own ID instead of its number: `ids.tmdb` (the TMDB episode ID), `ids.tvdb` or `ids.anidb`, inside `seasons[].episodes[]`. An item in the top-level `episodes[]` array can carry only that ID, for example `{ "ids": { "tmdb": 62086 }, "watched_at": "2015-01-01T20:00:00Z" }`; no show block is needed. IMDb episode IDs are not accepted.
+
+Season and episode numbers are read as Simkl's own. Add `use_tmdb_seasons: true` to an item whose numbers come from TMDB, and they are matched to the same episodes on Simkl even where the two catalogs split or number them differently. [`GET /sync/all-items`](/api-reference/simkl/get-all-items) returns each episode's TMDB numbers with `extended=full_seasons_tmdb`, ready to be sent back with this flag.
 
 #### Rewatches
 
@@ -5866,7 +5873,7 @@ Changes the dates on titles that are **already in the user's library** — when 
 
 A show has no watch date of its own to set: it always follows its latest episode.
 
-Titles are matched by their IDs exactly as on `POST /sync/history`. A flat `episodes[]` on a show is shorthand for season 1, and anime accept TVDB numbering with `use_tvdb_anime_seasons`.
+Titles are matched by their IDs exactly as on `POST /sync/history`. A flat `episodes[]` on a show is shorthand for season 1, anime accept TVDB numbering with `use_tvdb_anime_seasons`, and any title TMDB numbering with `use_tmdb_seasons`. An episode can also be named by its own ID instead of its number: `ids.tmdb` (the TMDB episode ID), `ids.tvdb` or `ids.anidb`.
 
 #### Dates
 
@@ -6196,6 +6203,12 @@ Returns the full episode list for a Simkl anime ID, including specials. For anim
   "aired": true,
   "img": "https://wsrv.nl/?url=https://simkl.in/episodes/...&q=90",
   "date": "2013-04-07T00:00:00+09:00",
+  "ratings": {
+    "imdb": {
+      "rating": 9.2,
+      "votes": 60905
+    }
+  },
   "ids": {
     "simkl_id": 1010234
   },
@@ -6206,7 +6219,7 @@ Returns the full episode list for a Simkl anime ID, including specials. For anim
 }
 ```
 
-`tvdb.season` / `tvdb.episode` reflect the original TVDB numbering when AniDB mapping diverges.
+`tvdb.season` / `tvdb.episode` reflect the original TVDB numbering when AniDB mapping diverges. `ratings.imdb` is the episode's IMDb rating and vote count, `null` when IMDb has none (common for specials).
 
 Responses are **Cloudflare-cached by Simkl ID**, so repeat lookups of popular anime are near-free. Parallel requests against this endpoint are explicitly allowed (see [Rate limits → Parallel requests](/resources/rate-limits#parallel-requests-when-allowed)).
 
@@ -6879,7 +6892,7 @@ No `400` — invalid `date`/`sort` values silently fall back to defaults. No `40
 Source: https://api.simkl.org/api-reference/simkl/get-tv-episodes
 
 /openapi.json get /tv/episodes/{id}
-Returns the full episode list for a Simkl TV show ID. Items include `season`, `episode`, `title`, `description`, `aired` (boolean), `img`, `date` (timezone-shifted), and `ids.simkl_id`. Specials appear with `type: "special"` after the regular episodes, numbered in season `0`.
+Returns the full episode list for a Simkl TV show ID. Items include `season`, `episode`, `title`, `description`, `aired` (boolean), `img`, `date` (timezone-shifted), `ratings.imdb` (the episode's IMDb rating and vote count, `null` when IMDb has none) and `ids.simkl_id`. Specials appear with `type: "special"` after the regular episodes, numbered in season `0`.
 
 Responses are **Cloudflare-cached by Simkl ID**, so repeat lookups of popular shows are near-free. Parallel requests against this endpoint are explicitly allowed (see [Rate limits → Parallel requests](/resources/rate-limits#parallel-requests-when-allowed)).
 
@@ -7654,6 +7667,10 @@ Status: **201 Created**.
 <Tip>
 **Which IDs can I send/expect?** All accepted input identifiers and the keys you'll see echoed back in responses are listed at [**Standard media objects → Supported ID keys**](/conventions/standard-media-objects#supported-id-keys). Send every ID you have on writes — Simkl picks the first that resolves and ignores the rest. Reminder: `slug` is **response-only** (never send it on a request).
 </Tip>
+
+#### Episodes by their own ID, and TMDB numbering
+
+As on [`POST /sync/history`](/api-reference/simkl/add-to-history), an episode can be named by `ids.tmdb` (the TMDB episode ID), `ids.tvdb` or `ids.anidb` instead of its number, and `use_tmdb_seasons: true` reads an item's season and episode numbers as TMDB's.
 
 # Remove titles from a custom list
 Source: https://api.simkl.org/api-reference/simkl/remove-list-items
@@ -12017,7 +12034,7 @@ Item-level lookups for when you already know which show you want. Both are Cloud
 
 > [card] [Episode list](/api-reference/simkl/get-tv-episodes)
 >
-> `GET /tv/episodes/{id}` — every season + episode for a show, with `aired` flags and airdates.
+> `GET /tv/episodes/{id}` — every season + episode for a show, with `aired` flags, airdates and each episode's IMDb rating.
 
 If you only have an external ID (IMDb, TMDB, TVDB), resolve it to a Simkl ID via [`GET /redirect`](/api-reference/redirect) first — header-only, Cloudflare-cached, and the canonical resolver.
 
@@ -12462,6 +12479,22 @@ What's new across the Simkl API and these docs.
 For broader Simkl product news — apps, features, releases — follow [**@Simkl**](https://twitter.com/Simkl) on X.
 
 Use the **filter** in the right rail to narrow this changelog by tag.
+
+**2026-12-15**
+
+TMDB episode IDs and numbering, IMDb ratings on episodes
+
+New feature
+
+**TMDB episode IDs and TMDB numbering**
+
+* [`POST /sync/history`](/api-reference/simkl/add-to-history), [`/sync/history/remove`](/api-reference/simkl/remove-from-history), [`/sync/history/edit-dates`](/api-reference/simkl/edit-history-dates) and [`/scrobble/*`](/api-reference/simkl/scrobble-start) accept an episode's TMDB ID in `ids.tmdb`, next to `tvdb` and `anidb`. The episode number can then be left out, and a top-level `episodes[]` item can carry only `ids.tmdb`.
+* New per-item flag `use_tmdb_seasons: true`: the item's season and episode numbers are read as TMDB's numbering.
+* [`GET /sync/all-items`](/api-reference/simkl/get-all-items) has a new `extended=full_seasons_tmdb`, which adds each episode's TMDB numbers in a `tmdb` block. A TV episode that has no TMDB numbers has no `tmdb` block; an anime episode that has none gets its `tvdb` block instead. `extended` values can now be combined with commas, e.g. `full,full_seasons_tmdb`.
+
+**IMDb ratings on episodes**
+
+Every episode in [`GET /tv/episodes/{id}`](/api-reference/simkl/get-tv-episodes) and [`/anime/episodes/{id}`](/api-reference/simkl/get-anime-episodes) has `ratings.imdb` with the episode's IMDb `rating` and `votes`, both `null` when IMDb has no rating for it.
 
 **2026-12-01**
 
@@ -13941,7 +13974,7 @@ Simkl returns different amounts of data depending on the endpoint. Most lookups 
 | - | - | - |
 | [`GET /movies/:id`](/api-reference/simkl/get-movie), [`GET /tv/:id`](/api-reference/simkl/get-tv-show), [`GET /anime/:id`](/api-reference/simkl/get-anime) | **Full record** — title, year, ids, overview, genres, ratings, poster, fanart, trailers, recommendations | Not needed. |
 | [`GET /tv/episodes/:id`](/api-reference/simkl/get-tv-episodes), [`GET /anime/episodes/:id`](/api-reference/simkl/get-anime-episodes) | **Full episode list** with metadata | Not needed. |
-| [`GET /sync/all-items/:type/:status`](/api-reference/simkl/get-all-items) | **Rich summary** — `last_watched`, `last_watched_at`, `watched_episodes_count`, `total_episodes_count`, `next_to_watch`, plus a `show`/`movie`/`anime` block with title, poster, runtime, ids. | Single value: `full`, `full_anime_seasons`, `ids_only`, or `simkl_ids_only` (see [below](#all-items-modes)). |
+| [`GET /sync/all-items/:type/:status`](/api-reference/simkl/get-all-items) | **Rich summary** — `last_watched`, `last_watched_at`, `watched_episodes_count`, `total_episodes_count`, `next_to_watch`, plus a `show`/`movie`/`anime` block with title, poster, runtime, ids. | `full`, `full_anime_seasons`, `full_seasons_tmdb`, `ids_only`, or `simkl_ids_only`; combine with commas, e.g. `full,full_seasons_tmdb` (see [below](#all-items-modes)). |
 | [`GET /search/:type`](/api-reference/simkl/search-by-text) (text search) | `title`, `year`, `poster`, `ids` (simkl_id, slug, tmdb), plus `title_en` / `title_romaji` / `type` for anime. | `extended=full` adds `all_titles`, `url`, `rank`, `status`, `ratings`, and `ep_count` (non-movies). |
 | [`GET /search/id`](/api-reference/simkl/search-by-id), [`POST /search/file`](/api-reference/simkl/search-by-file) | Match metadata | `extended` is not used. |
 
@@ -13967,6 +14000,7 @@ This is the only endpoint where `extended` takes one of several distinct mode va
 | `extended=ids_only` | **Reduces** to the full `ids` block (Simkl + every external catalog ID) without other metadata. |
 | `extended=full` | **Enhances** the default with genres, ratings, full metadata, and a `seasons[].episodes[]` block for items in `watching` / `plantowatch` / `hold` statuses. Episode entries contain `number` only — per-episode `watched_at` requires the separate `episode_watched_at=yes` parameter. |
 | `extended=full_anime_seasons` | Same as `extended=full`, plus anime entries gain a show-level `mapped_tvdb_seasons: [n, …]` array (each Simkl/AniDB season's matching TVDB season number) and a per-episode `tvdb: { season, episode }` block. Not applied to anime movies. |
+| `extended=full_seasons_tmdb` | Same as `extended=full`, plus a per-episode `tmdb: { season, episode }` block with the episode's numbers on TMDB, on TV shows and anime. A TV episode with no TMDB numbers has no `tmdb` block; an anime episode with none gets `tvdb` instead. Combine values with commas, e.g. `full_anime_seasons,full_seasons_tmdb` for both blocks. |
 
 ### Related modifiers
 
@@ -14997,6 +15031,7 @@ for m in r.json()['movies']:
 | [`GET /tv/airing`](/api-reference/simkl/get-tv-airing) | `date` | Air date not on file yet |
 | [`GET /tv/episodes/{id}`](/api-reference/simkl/get-tv-episodes) | `description` | Episode synopsis unknown |
 | [`GET /tv/episodes/{id}`](/api-reference/simkl/get-tv-episodes) | `img` | Episode still not on file |
+| [`GET /tv/episodes/{id}`](/api-reference/simkl/get-tv-episodes), [`/anime/episodes/{id}`](/api-reference/simkl/get-anime-episodes) | `ratings.imdb.rating`, `ratings.imdb.votes` | IMDb has no rating for the episode (common for specials and unaired episodes) |
 | [`GET /movies/{id}`](/api-reference/simkl/get-movie) | `ratings.imdb`, etc. | No external rating known |
 | [`GET /anime/{id}`](/api-reference/simkl/get-anime) | `en_title` | Localized English title not on file (e.g. Death Note returns `null`) |
 | [`GET /tv/{id}`](/api-reference/simkl/get-tv-show), [`/anime/{id}`](/api-reference/simkl/get-anime) | `network` | Mirrored from the upstream TVDB record. `null` when TVDB has no network on file (mostly recent anime). |
@@ -15620,7 +15655,7 @@ Inside a `seasons[].episodes[]` array (or a flat `episodes` array), an episode i
 
 > [!TIP]
 >
-> **Prefer `season` + `number` over episode IDs whenever you can.** The numeric `S1E4` coordinate is stable forever — it never changes once an episode airs. External episode IDs (TVDB / AniDB) get re-issued when the source catalog merges duplicates, re-numbers a season, or replaces a record, and **a stale episode ID returns `404`**. The `season` + `number` pair is the cheapest, most robust identifier for scrobble / sync writes — only fall back to `episode.ids` when your integration genuinely doesn't know which season/number it's dealing with (e.g. Plex-style scrapers that resolve a file to a single episode ID without season context).
+> **Prefer `season` + `number` over episode IDs whenever you can.** The numeric `S1E4` coordinate is stable forever — it never changes once an episode airs. External episode IDs (TVDB / AniDB / TMDB) get re-issued when the source catalog merges duplicates, re-numbers a season, or replaces a record, and **a stale episode ID returns `404`**. The `season` + `number` pair is the cheapest, most robust identifier for scrobble / sync writes — only fall back to `episode.ids` when your integration genuinely doesn't know which season/number it's dealing with (e.g. Plex-style scrapers that resolve a file to a single episode ID without season context).
 
 ```json theme={"theme":{"light":"github-light","dark":"vesper"}}
 {
@@ -15630,7 +15665,7 @@ Inside a `seasons[].episodes[]` array (or a flat `episodes` array), an episode i
 }
 ```
 
-If you only have an episode ID (no season/number), pass it via `ids`. For episode-ID lookups in scrobble / sync writes, Simkl accepts **only `tvdb` and `anidb`** at the episode level. If both are sent, `tvdb` is tried first. Episode-level `imdb` and `tmdb` IDs do **not** exist on Simkl — those external services only assign IDs at the show/movie level.
+If you only have an episode ID (no season/number), pass it via `ids`. For episode-ID lookups in scrobble / sync writes, Simkl accepts **`tvdb`, `anidb` and `tmdb`** (the TMDB episode ID) at the episode level. Episode-level `imdb` IDs are not accepted.
 
 ```json theme={"theme":{"light":"github-light","dark":"vesper"}}
 {
@@ -15642,9 +15677,19 @@ If you only have an episode ID (no season/number), pass it via `ids`. For episod
 }
 ```
 
+On [`POST /sync/history`](/api-reference/simkl/add-to-history), an item in the top-level `episodes[]` array can be just a TMDB episode ID; no show block is needed:
+
+```json theme={"theme":{"light":"github-light","dark":"vesper"}}
+{
+  "episodes": [
+    { "ids": { "tmdb": 62086 }, "watched_at": "2015-01-01T20:00:00Z" }
+  ]
+}
+```
+
 > [!NOTE]
 >
-> **`tvdb` and `anidb` are request-only at the episode level.** Catalog responses (e.g. [`/tv/episodes/{id}`](/api-reference/simkl/get-tv-episodes), [`/anime/episodes/{id}`](/api-reference/simkl/get-anime-episodes)) return a single key in each episode's `ids` — `simkl_id`, an **integer**, Simkl's own episode ID:
+> **`tvdb`, `anidb` and `tmdb` are request-only at the episode level.** Catalog responses (e.g. [`/tv/episodes/{id}`](/api-reference/simkl/get-tv-episodes), [`/anime/episodes/{id}`](/api-reference/simkl/get-anime-episodes)) return a single key in each episode's `ids` — `simkl_id`, an **integer**, Simkl's own episode ID:
 >
 > ```json theme={"theme":{"light":"github-light","dark":"vesper"}}
 > "ids": { "simkl_id": 1195016 }
@@ -15872,8 +15917,8 @@ Different app types require different integration strategies. Check the recommen
 >
 > **Recommendation:** Use **Path A** (TMDB/TVDB-Primary) for convenience, but see the best practices below for handling TMDB-primary boundary issues.
 >
-> * **Syncing lists:** Send history updates using TMDB or TVDB IDs, always passing `"use_tvdb_anime_seasons": true`.
-> * **Fetching library:** Query `GET /sync/all-items/anime?extended=full_anime_seasons`. Use the `mapped_tvdb_seasons` array to know which seasons to render, and map the episodes back to your UI using `tvdb.season` and `tvdb.episode`.
+> * **Syncing lists:** Send history updates using TMDB or TVDB IDs, passing `"use_tvdb_anime_seasons": true` when your season and episode numbers are TVDB's, or `"use_tmdb_seasons": true` when they are TMDB's.
+> * **Fetching library:** Query `GET /sync/all-items/anime?extended=full_anime_seasons`. Use the `mapped_tvdb_seasons` array to know which seasons to render, and map the episodes back to your UI using `tvdb.season` and `tvdb.episode`. For TMDB numbers, use `extended=full_seasons_tmdb` and each episode's `tmdb.season` and `tmdb.episode`.
 > * **Detail views:** Use [`GET /anime/{id}`](/api-reference/simkl/get-anime) to fetch details like `studios` and `relations` for anime shows.
 
 > [accordion] Media Players & Scrobblers (e.g., Plex, Kodi, MPV, VLC plugins)
@@ -15902,7 +15947,7 @@ Since **TMDB** is the most common metadata source for general media tracking app
 If your application's primary metadata source is TMDB, follow these rules to ensure perfect matching:
 
 1. **Send Both IDs:** Whenever writing to Simkl, include both the `tmdb` ID and the `tvdb` ID in your `ids` object. Simkl will resolve the show using the most reliable record.
-2. **Translate to TVDB Coordinates on Writes:** If you know TMDB and TVDB disagree on season boundaries for a specific anime, prioritize sending **TVDB season and episode coordinates** in the write payload when `use_tvdb_anime_seasons: true` is set.
+2. **Send TMDB numbers with `use_tmdb_seasons: true`:** If your season and episode numbers come from TMDB, set `use_tmdb_seasons: true` on the item instead of `use_tvdb_anime_seasons`. Simkl matches them to the right episodes even where TMDB and TVDB split the seasons differently, so there is nothing to translate. Read the same numbers back with [`GET /sync/all-items?extended=full_seasons_tmdb`](/api-reference/simkl/get-all-items).
 3. **Use Simkl's Native IDs as Fallbacks:** If a show's TVDB/TMDB seasons are severely misaligned or fragmented, look up the show on Simkl using Title + Year or external anime IDs (MAL/AniList), and sync it using **Path B** instead.
 
 ***
@@ -17221,7 +17266,8 @@ curl -X POST "https://api.simkl.com/sync/history/remove?client_id=$CLIENT_ID&app
 >
 > * **No `seasons` / `episodes` and no `status` for a show.** Simkl picks based on the show's airing status: finished airing → **Completed** with every episode marked; currently airing → **Watching** with all *already-aired* episodes marked (future episodes left untouched); not yet released → **Watching** with no episodes marked.
 > * **Set status without touching episodes.** Pass `status: "watching"` (or any other status) on the show to move the watchlist bucket without auto-marking episodes.
-> * **Episode-level `ids` override `number`.** When an episode object includes `ids.tvdb` or `ids.anidb`, those IDs take precedence over the `number` field for matching — useful for absolute-order anime numbering or specials whose episode numbers don't line up across sources. That said, **prefer `season` + `number` when you have them** — episode IDs can be re-issued when catalogs merge or re-number, while `S1E4` is stable forever (see [Episode IDs](/conventions/standard-media-objects#episode)).
+> * **Episode-level `ids` override `number`.** When an episode object includes `ids.tmdb` (the TMDB episode ID), `ids.tvdb` or `ids.anidb`, those IDs take precedence over the `number` field for matching, and the `number` can be left out — useful for absolute-order anime numbering or specials whose episode numbers don't line up across sources. That said, **prefer `season` + `number` when you have them** — episode IDs can be re-issued when catalogs merge or re-number, while `S1E4` is stable forever (see [Episode IDs](/conventions/standard-media-objects#episode)).
+> * **Numbers from TMDB.** Season and episode numbers are read as Simkl's own. If yours come from TMDB, add `use_tmdb_seasons: true` to the item and they are matched to the same episodes on Simkl, even where the two catalogs number them differently.
 > * **Skip the auto-fill.** Add `?skip_auto_watching=yes` to suppress the auto-mark behavior for shows posted without explicit episodes. Only takes effect when the request also sets an explicit `status` on the show.
 
 
@@ -18634,7 +18680,7 @@ Anime and Western TV catalogs disagree about what an "episode" is. Simkl support
 }
 ```
 
-**Episode-ID shortcut (last resort):** if your integration genuinely doesn't know season/number — e.g. a Plex-style file scraper that resolved to a single TVDB or AniDB episode ID — pass it via `episode.ids`. **Prefer `season` + `number` whenever you can** though: episode IDs can be re-issued when the source catalog merges duplicates or re-numbers a season, and a stale ID returns `404`, while `season` + `number` is stable forever. See [Standard media objects → Episode IDs](/conventions/standard-media-objects#episode).
+**Episode-ID shortcut (last resort):** if your integration genuinely doesn't know season/number — e.g. a Plex-style file scraper that resolved to a single TVDB, AniDB or TMDB episode ID — pass it via `episode.ids` (`tvdb`, `anidb` or `tmdb`); `season` and `number` can then be left out. **Prefer `season` + `number` whenever you can** though: episode IDs can be re-issued when the source catalog merges duplicates or re-numbers a season, and a stale ID returns `404`, while `season` + `number` is stable forever. See [Standard media objects → Episode IDs](/conventions/standard-media-objects#episode).
 
 ### How Simkl maps between them
 
@@ -19022,6 +19068,7 @@ The flags below shape what `/sync/all-items` returns and what `/sync/history` do
 | `extended=ids_only` | `GET /sync/all-items` | Same, plus external IDs (`imdb`, `tmdb`, `tvdb`, `mal`, …). |
 | `extended=full` | `GET /sync/all-items` | **Required to get per-episode `seasons[].episodes[]` arrays** — without it, `episode_watched_at` and `include_all_episodes` do nothing. Necessary but not always sufficient: on its own it loads episodes for `watching` / `hold` / `plantowatch` only; `completed` and `dropped` also need `include_all_episodes`. The only *metadata* it adds is `runtime` — `title`, `poster`, `year`, and `ids` come back regardless, and this endpoint never returns `overview` / `fanart` / `genres` / `ratings` (use the detail endpoints for those). Large payload: pair with `date_from` on Phase 2 deltas. The one expected full-library use is the episode baseline on first sync (see [Phase 1](#phase-1-initial-sync)). |
 | `extended=full_anime_seasons` | `GET /sync/all-items` (anime) | At the **show** level, adds `mapped_tvdb_seasons: [n,…]` mapping each Simkl/AniDB season to a TVDB season. At the **episode** level, adds a `tvdb: \{ season, episode \}` block on every anime episode. Anime apps that index against TVDB don't need a second lookup. |
+| `extended=full_seasons_tmdb` | `GET /sync/all-items` | Like `full`, plus a `tmdb: \{ season, episode \}` block on each episode with the episode's numbers on TMDB, on TV shows and anime. A TV episode that has no TMDB numbers has no `tmdb` block; an anime episode that has none gets its `tvdb` block instead. Send the numbers back with `use_tmdb_seasons: true` on [`POST /sync/history`](/api-reference/simkl/add-to-history) and they mark the same episodes. `extended` values can be combined with commas, e.g. `full_anime_seasons,full_seasons_tmdb`. |
 | `episode_watched_at=yes` | `GET /sync/all-items` | Adds per-episode `watched_at` timestamps to every episode in the response. **Requires `extended=full`** — it's a modifier on already-loaded episodes, so on its own it does nothing (also see `include_all_episodes`). Significantly larger response; pair with `date_from` outside the first-sync baseline. |
 | `include_all_episodes=yes` *(or `=original`)* | `GET /sync/all-items` | **Requires `extended=full`** (no effect without it). Loads `seasons[].episodes[]` for items in **every** watchlist status — including `completed` and `dropped`, which skip episode loading by default. `yes` fills in virtual episode rows (stamped with the show's last-watched time) for completed entries that have no per-episode data — complete coverage, approximate dates. `original` returns only the episodes the user actually recorded, with their real dates — accurate, but can return **fewer** rows than `watched_episodes_count` for a show the user marked complete in a single action. |
 | `next_watch_info=yes` | `GET /sync/all-items` | For items with status `watching` that have a "next to see" episode, attaches a `next_to_watch_info` object (`title`, `season`, `episode`, `date`). Anime entries omit `season`. Items without a next episode (or with other statuses) don't get the field. |
