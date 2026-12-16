@@ -5,7 +5,7 @@ import {
   type LibrarySyncRun,
 } from './sync-telemetry';
 import { MEDIA_TYPES, type Activities, type LibraryItem, type LibraryItems, type LibrarySnapshot, type MediaType } from './types';
-import { fetchInitialLibrary, recordedEpisodeDates } from './sync';
+import { fetchInitialLibrary, recordedEpisodeDatesWithTmdb } from './sync';
 import { normalizeSimklId } from './identity';
 
 export function parseLibraryCacheTtlSeconds(value: unknown): number {
@@ -126,7 +126,7 @@ export async function refreshLibrary(client: SimklClient, token: string, previou
     }
     if (routes.delta) {
       const detailed = editedMedia?.some(type => type !== 'movies');
-      const deltaQuery = { ...deltaCursor, memos: 'yes', ...(detailed ? recordedEpisodeDates : {}) };
+      const deltaQuery = { ...deltaCursor, memos: 'yes', ...(detailed ? recordedEpisodeDatesWithTmdb : {}) };
       merge(items, await fetchPartitionedLibrary(client, token, 'delta', deltaQuery, validateItems, telemetry, deltaMedia));
     }
     // Official synchronization guide documents GET /sync/ratings for reads;
