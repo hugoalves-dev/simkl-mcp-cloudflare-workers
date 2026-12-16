@@ -113,3 +113,15 @@ test('registered tools gate writes by scope and preserve mixed 201 results', asy
     await server.close();
   }
 });
+
+test('date edits support external episode IDs and TMDB numbering without requiring a number', () => {
+  const parent = { ids: { simkl: 5 }, use_tmdb_seasons: true };
+  const watched_at = '2026-01-02T03:04:05.000Z';
+  for (const ids of [{ tmdb: 62086 }, { tvdb: '123' }, { anidb: 456 }]) {
+    const episode = { ids, watched_at };
+    expect(editWatchDatesInput.parse({ shows: [{ ...parent, episodes: [episode] }] }).shows?.[0].episodes).toEqual([episode]);
+  }
+  expect(editWatchDatesInput.safeParse({ shows: [{ ...parent, episodes: [{ watched_at }] }] }).success).toBe(false);
+  expect(editWatchDatesInput.safeParse({ shows: [{ ...parent, episodes: [{ ids: { imdb: 'tt1' }, watched_at }] }] }).success).toBe(false);
+  expect(editWatchDatesInput.safeParse({ anime: [{ ...parent, use_tvdb_anime_seasons: true, episodes: [{ number: 1, watched_at }] }] }).success).toBe(false);
+});
