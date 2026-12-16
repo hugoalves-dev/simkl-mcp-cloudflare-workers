@@ -56,11 +56,27 @@ export async function prepareHistoryDates(
     return data;
   }
 
-  function withAirDate(item: unknown, data: unknown[], season: unknown, media: 'tv' | 'anime'): unknown {
+  function withAirDate(item: unknown, data: unknown[], season: unknown, media: 'tv' | 'anime', parent?: Media): unknown {
     if (!isRecord(item) || typeof item.watched_at === 'string') return item;
+    // Catalog episode IDs are Simkl-only. Never substitute a coordinate for an
+    // external episode ID (the upstream write may resolve a different episode).
+    if (isRecord(item.ids) && ['tmdb', 'tvdb', 'anidb'].some(key => item.ids && isRecord(item.ids) && item.ids[key] !== undefined)) {
+      throw missingDate();
+    }
     const number = item.number ?? item.episode;
-    const episode = data.find(row => isRecord(row) && row.episode === number
-      && (row.season ?? (media === 'anime' ? 1 : undefined)) === (item.season ?? season ?? 1));
+    const wantedSeason = item.season ?? season ?? 1;
+    const tmdb = item.use_tmdb_seasons === true || parent?.use_tmdb_seasons === true;
+    const tvdb = item.use_tvdb_anime_seasons === true || parent?.use_tvdb_anime_seasons === true;
+    if (tmdb && tvdb) throw missingDate();
+    const matches = data.filter(row => {
+      if (!isRecord(row)) return false;
+      if (tmdb || tvdb) {
+        const mapping = row[tmdb ? 'tmdb' : 'tvdb'];
+        return isRecord(mapping) && mapping.season === wantedSeason && mapping.episode === number;
+      }
+      return row.episode === number && (row.season ?? (media === 'anime' ? 1 : undefined)) === wantedSeason;
+    });
+    const episode = matches.length === 1 ? matches[0] : undefined;
     const date = isRecord(episode) ? timestamp(episode.date) : undefined;
     if (!date) throw missingDate();
     return { ...item, watched_at: date };
@@ -83,13 +99,13 @@ export async function prepareHistoryDates(
         if (seasons.every(season => season.episodes.every((episode: unknown) => isRecord(episode) && typeof episode.watched_at === 'string'))) return item;
         const episodes = await episodeCatalog(item, media);
         return { ...item, seasons: seasons.map(season => ({
-          ...season, episodes: season.episodes.map((episode: unknown) => withAirDate(episode, episodes, season.number, media)),
+          ...season, episodes: season.episodes.map((episode: unknown) => withAirDate(episode, episodes, season.number, media, item)),
         })) };
       }
       if (!seasons && Array.isArray(item.episodes) && item.episodes.length) {
         if (item.episodes.every(episode => isRecord(episode) && typeof episode.watched_at === 'string')) return item;
         const episodes = await episodeCatalog(item, media);
-        return { ...item, episodes: item.episodes.map(episode => withAirDate(episode, episodes, 1, media)) };
+        return { ...item, episodes: item.episodes.map(episode => withAirDate(episode, episodes, 1, media, item)) };
       }
       throw new LibraryQueryError('Simkl is set to use release dates. Specify the episodes to record so their individual air dates can be used.');
     }));
@@ -107,7 +123,7 @@ export async function prepareHistoryDates(
       if (mode === 'released') {
         const parent = media === 'anime' ? episode.anime : episode.show;
         if (!media || !isRecord(parent)) throw missingDate();
-        return withAirDate(episode, await episodeCatalog(parent, media), 1, media);
+        return withAirDate(episode, await episodeCatalog(parent, media), 1, media, parent);
       }
       return (applyHistoryDatePreferences({ episodes: [episode] }, { default_watched_date: { tv: mode } }) as { episodes: unknown[] }).episodes[0];
     }));
