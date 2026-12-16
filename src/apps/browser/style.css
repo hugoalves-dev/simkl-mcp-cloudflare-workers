@@ -1,0 +1,51 @@
+:root {
+  color-scheme: light dark;
+  --surface: var(--color-background-primary, light-dark(#fff, #171a20));
+  --card: var(--color-background-secondary, light-dark(#f3f5f8, #222630));
+  --ink: var(--color-text-primary, light-dark(#17202d, #f1f3f8));
+  --muted: var(--color-text-secondary, light-dark(#45536b, #b9c3d6));
+  --line: var(--color-border-primary, light-dark(#cad1dd, #4a5262));
+  --accent: light-dark(#143a8b, #b6ccff);
+  font: 15px/1.5 var(--font-sans, system-ui, sans-serif);
+  color: var(--ink);
+  background: var(--surface);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { padding: clamp(12px, 3vw, 24px); }
+h1, h2, h3, p { margin: 0; }
+h1 { margin-bottom: 14px; font-size: 1.45rem; }
+h2 { font-size: 1.05rem; }
+h3 { margin: 12px 0 6px; }
+p { color: var(--muted); overflow-wrap: anywhere; }
+fieldset, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+fieldset { margin: 0; padding: 0; border: 0; }
+label { display: grid; gap: 3px; font-weight: 600; }
+input, select, button {
+  max-width: 100%; min-height: 36px; border: 1px solid var(--line); border-radius: 7px;
+  padding: 5px 9px; font: inherit; color: var(--ink); background: var(--surface);
+}
+button { background: var(--card); cursor: pointer; }
+button:disabled, fieldset:disabled button { cursor: default; opacity: .65; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#status { white-space: pre-line; min-height: 1.5em; margin: 10px 0; }
+#cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.card {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 10px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--card); padding: 8px;
+}
+.artwork { aspect-ratio: 2 / 3; overflow: hidden; background: var(--line); border-radius: 5px; }
+.artwork img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-link {
+  min-height: 24px; padding: 0; border: 0; border-radius: 2px; color: var(--accent);
+  text-align: left; text-decoration: underline; font-weight: 650; overflow-wrap: anywhere;
+}
+.card-copy p { margin-top: 3px; font-size: .88rem; }
+#detail { margin-bottom: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+#detail p, .actions { margin-top: 8px; }
+.episodes { padding-left: 1.5em; }
+.episodes li + li { margin-top: 10px; }
+.episodes button, #more { margin-top: 8px; }

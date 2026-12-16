@@ -92,6 +92,7 @@ jobs:
           name: generated-bindings
           path: generated/
 
+      - run: bun run build:apps
       - run: bun run capabilities:check
       - run: bun test
       - name: Test Worker RPC and persistence

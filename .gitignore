@@ -42,3 +42,6 @@ coverage/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Built MCP App resources served by the assets binding
+/static/mcp-apps/

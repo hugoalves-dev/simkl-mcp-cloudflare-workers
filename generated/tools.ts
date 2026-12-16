@@ -9,6 +9,8 @@ import { simklTrendingPath } from '../src/api/trending.js';
 import { missingUserTokenResult, toMcpErrorResult } from '../src/api/errors.js';
 import { LibraryQueryError } from '../src/library/watchlist.js';
 import { LibraryWriteInvalidationError } from '../src/library/errors.js';
+import { appData, type libraryData } from '../src/apps/results.js';
+import { registerSimklTool } from '../src/apps/server.js';
 import { getTrendingByGenre } from '../src/api/trending.js';
 import { getMediaById } from '../src/api/id-lookup.js';
 import type { RedirectGuard } from '../src/api/id-resolution.js';
@@ -40,12 +42,21 @@ function encodePathValue(value: unknown, name: string) {
 }
 
 export interface LibraryToolHooks {
-  getWatchlist?: (args: Record<string, unknown>) => Promise<string>;
+  apps?: boolean;
+  getWatchlist?: (args: Record<string, unknown>) => Promise<string | { text: string; structuredContent: ReturnType<typeof libraryData> }>;
   afterLibraryWrite?: () => Promise<void>;
   write?: (path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown }) => Promise<unknown>;
   present?: (path: string, response: unknown, args: Record<string, unknown>) => Promise<any>;
   redirectGuard?: RedirectGuard;
 }
+function registerGeneratedAppTool(
+  server: McpServer, hooks: LibraryToolHooks, name: string,
+  config: Parameters<typeof registerSimklTool>[2], handler: Parameters<typeof registerSimklTool>[3],
+) {
+  if (hooks.apps) return registerSimklTool(server, name, config, handler);
+  return server.registerTool(name, config, handler);
+}
+
 async function requestWrite(client: any, hooks: LibraryToolHooks, path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown; authorization?: 'bearer' | 'none' }, token: string | undefined) {
   if (hooks.write) return hooks.write(path, options);
   const result = await client.request(path, { ...options, token });
@@ -71,8 +82,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       }
     );
 
-    server.registerTool(
-      'simkl_search_by_text',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_search_by_text',
       { description: 'Search Simkl by title. Prefer tv for TV shows, anime for anime, or movie for movies whenever the media type is known or reliably inferred. Use all only when the correct type cannot be determined; it is not the default. One all request suffices instead of three separate searches. Mixed results carry their own endpoint_type. Do not search before scrobble or write operations when usable IDs are already available.', inputSchema: {
       type: z.enum(['tv', 'anime', 'movie', 'all']).describe('Prefer tv for TV, anime for anime, or movie for movies when known or inferred. Use all only as the unknown-type fallback; never as a convenience default.'),
       q: z.string().optional().describe('Required. The search term — matches `title` and `all_titles[]` across the chosen catalog (movies / TV / anime).  Examples: `john wick`, `john wick 2014`, `breaking bad`, `cowboy bebop`.'),
@@ -91,8 +102,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/search/:type", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = formatters['simkl_search_by_text'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_search_by_text', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -177,8 +190,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_add_to_watchlist',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_add_to_watchlist',
       { description: 'Add to Watchlist', inputSchema: {
       body: z.object({ to: z.enum(['watching', 'plantowatch', 'hold', 'completed', 'dropped']).optional(), movies: z.array(z.object({ title: z.string().optional(), year: z.number().int().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough().optional() }).passthrough()).optional(), shows: z.array(z.object({ title: z.string().optional(), year: z.number().int().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough().optional(), seasons: z.array(z.object({ number: z.number().int().optional(), episodes: z.array(z.object({ season: z.number().int().min(0).optional(), number: z.number().int().min(1).optional(), watched_at: z.string().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough().optional() }).passthrough()).optional() }).passthrough()).optional() }).passthrough()).optional(), anime: z.array(z.object({ title: z.string().optional(), year: z.number().int().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough().optional(), seasons: z.array(z.object({ number: z.number().int().optional(), episodes: z.array(z.object({ season: z.number().int().min(0).optional(), number: z.number().int().min(1).optional(), watched_at: z.string().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough().optional() }).passthrough()).optional() }).passthrough()).optional() }).passthrough()).optional() }).passthrough()
     } },
@@ -192,6 +205,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       const responseHeaders = undefined;
       const formatted = formatters['simkl_add_to_watchlist'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_add_to_watchlist', result, args) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -205,8 +219,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_mark_watched',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_mark_watched',
       { description: 'Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Prefer season and number. Use an episode-specific ids.tmdb, ids.tvdb or ids.anidb only when coordinates are unknown; never send an IMDb episode ID. Top-level ID-only episodes need no parent title. Set use_tmdb_seasons on a show/anime item for TMDB coordinates. Set allow_rewatch=yes only on explicit user request, never for imports or retries; reuse rewatch_id after starting a session. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.', inputSchema: {
       allow_rewatch: z.enum(['yes', 'no']).optional().describe('Opt into rewatch tracking. When `yes`, `POST /sync/history` records an additional rewatch session instead of being a no-op for already-watched items, and `GET /sync/all-items` returns one extra entry '),
       skip_auto_watching: z.enum(['yes']).optional().describe('When `yes`, suppresses the implicit episode auto-fill that happens when you POST a show without explicit `seasons`/`episodes`. Use when the client manages episode-level state itself.'),
@@ -227,6 +241,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       const responseHeaders = undefined;
       const formatted = JSON.stringify(result, null, 2);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_mark_watched', result, args) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -272,8 +287,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_add_rating',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_add_rating',
       { description: 'Add Ratings', inputSchema: {
       body: z.object({ movies: z.array(z.object({ rating: z.number().int().min(1).max(10), rated_at: z.string().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough() }).passthrough()).optional(), shows: z.array(z.object({ rating: z.number().int().min(1).max(10), rated_at: z.string().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough() }).passthrough()).optional(), anime: z.array(z.object({ rating: z.number().int().min(1).max(10), rated_at: z.string().optional(), ids: z.object({ simkl: z.number().int().optional(), slug: z.string().optional(), imdb: z.string().optional(), tmdb: z.string().optional(), tvdb: z.string().optional(), mal: z.string().optional(), anidb: z.string().optional(), anilist: z.string().optional(), kitsu: z.string().optional(), anisearch: z.string().optional(), animeplanet: z.string().optional(), livechart: z.string().optional(), letterboxd: z.string().optional(), netflix: z.string().optional(), hulu: z.string().optional(), crunchyroll: z.string().optional(), traktslug: z.string().optional() }).passthrough() }).passthrough()).optional() }).passthrough()
     } },
@@ -287,6 +302,7 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       const responseHeaders = undefined;
       const formatted = JSON.stringify(result, null, 2);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_add_rating', result, args) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -328,8 +344,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_trending_shows',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_trending_shows',
       { description: 'Trending — single category (movies / tv / anime)', inputSchema: {
       interval: z.string()
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -342,8 +358,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/tv/trending/:interval", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = formatters['simkl_get_trending_shows'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_trending_shows', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -356,8 +374,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_trending_movies',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_trending_movies',
       { description: 'Trending — single category (movies / tv / anime)', inputSchema: {
       interval: z.string()
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -370,8 +388,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/movies/trending/:interval", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = formatters['simkl_get_trending_movies'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_trending_movies', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -384,8 +404,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_trending_anime',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_trending_anime',
       { description: 'Trending — single category (movies / tv / anime)', inputSchema: {
       interval: z.string()
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -398,8 +418,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/anime/trending/:interval", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = formatters['simkl_get_trending_anime'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_trending_anime', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -412,8 +434,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_show_by_id',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_show_by_id',
       { description: 'TV show details', inputSchema: {
       id: z.string().describe('**Simkl ID** for the item. Simkl IDs are stable, unambiguous, and the response is Cloudflare-cached by Simkl ID, so repeat lookups are very fast.  **If you only have an external ID** (IMDb, TMDB, TVDB')
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -426,8 +448,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/tv/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = JSON.stringify(withSimklItemLink(result, 'tv', args.id), null, 2);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_show_by_id', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -440,8 +464,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_movie_by_id',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_movie_by_id',
       { description: 'Movie details', inputSchema: {
       id: z.string().describe('**Simkl ID** for the item. Simkl IDs are stable, unambiguous, and the response is Cloudflare-cached by Simkl ID, so repeat lookups are very fast.  **If you only have an external ID** (IMDb, TMDB, TVDB')
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -454,8 +478,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/movies/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = JSON.stringify(withSimklItemLink(result, 'movies', args.id), null, 2);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_movie_by_id', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -468,8 +494,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_anime_by_id',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_anime_by_id',
       { description: 'Anime details', inputSchema: {
       id: z.string().describe('**Simkl ID** for the item. Simkl IDs are stable, unambiguous, and the response is Cloudflare-cached by Simkl ID, so repeat lookups are very fast.  **If you only have an external ID** (IMDb, TMDB, TVDB')
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -482,8 +508,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/anime/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = JSON.stringify(withSimklItemLink(result, 'anime', args.id), null, 2);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_anime_by_id', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -496,8 +524,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_show_episodes',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_show_episodes',
       { description: 'List TV episodes with finale_type_description (Mid-season Finale, Season Finale, Series Finale, or Not a finale). A null finale_type value means Not a finale; numeric finale_type codes are omitted from the MCP response. Includes IMDb episode ratings and votes when available. When presenting results, link to the parent title on Simkl (https://simkl.com/tv/{id}/, with slug if known). Anime is unaffected.', inputSchema: {
       id: z.string().describe('**Simkl ID of the TV show** — the parent show\'s Simkl ID (not an individual episode ID). The endpoint returns the full episode list for that show. Use a Simkl ID directly when you have one — the resp')
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -510,8 +538,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/tv/episodes/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = JSON.stringify(withTvFinaleDescriptions(result), null, 2);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_show_episodes', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -524,8 +554,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_anime_episodes',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_anime_episodes',
       { description: 'List anime episodes and specials, including IMDb ratings and votes when available. When presenting results, link to the parent title on Simkl (https://simkl.com/anime/{id}/, with slug if known).', inputSchema: {
       id: z.string().describe('**Simkl ID of the anime** — the parent anime\'s Simkl ID (not an individual episode ID). The endpoint returns the full episode list for that anime. Use a Simkl ID directly when you have one — the resp')
     }, annotations: { readOnlyHint: true, idempotentHint: true } },
@@ -538,8 +568,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/anime/episodes/:id", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = JSON.stringify(result, null, 2);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_anime_episodes', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -636,8 +668,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       }
     );
 
-    server.registerTool(
-      'simkl_get_shows_by_genre',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_shows_by_genre',
       { description: 'Live TV genre browsing supports other sorts and country, network, and year filters. Under AUTH V2 it requires the user access token and consumes the user’s daily allowance; live requests also count toward the per-second limit. Pagination is capped at page 20 and 60 items per page. Prefer simkl_get_trending_by_genre for this month’s most watched titles in one genre (daily-updated CDN file, no token or upstream quota).', inputSchema: {
       genre: z.string().describe('TV genre slug, or `all`. See description for the full set.'),
       type: z.enum(['all', 'series', 'mini-series', 'specials']),
@@ -658,8 +690,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/tv/genres/:genre/:type/:country/:network/:year/:sort", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = formatters['simkl_get_shows_by_genre'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_shows_by_genre', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -672,8 +706,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_anime_by_genre',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_anime_by_genre',
       { description: 'Live anime genre browsing supports other sorts and network and year filters. Under AUTH V2 it requires the user access token and consumes the user’s daily allowance; live requests also count toward the per-second limit. Pagination is capped at page 20 and 60 items per page. Prefer simkl_get_trending_by_genre for this month’s most watched titles in one genre (daily-updated CDN file, no token or upstream quota).', inputSchema: {
       genre: z.string().describe('Anime genre slug, or `all`. See description for the full set.'),
       type: z.enum(['all', 'tv', 'movies', 'ovas', 'onas', 'specials', 'music']),
@@ -693,8 +727,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/anime/genres/:genre/:type/:network/:year/:sort", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = formatters['simkl_get_anime_by_genre'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_anime_by_genre', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -707,8 +743,8 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_movies_by_genre',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_movies_by_genre',
       { description: 'Live movie genre browsing supports other sorts and country and year filters. Under AUTH V2 it requires the user access token and consumes the user’s daily allowance; live requests also count toward the per-second limit. Pagination is capped at page 20 and 60 items per page. Prefer simkl_get_trending_by_genre for this month’s most watched titles in one genre (daily-updated CDN file, no token or upstream quota).', inputSchema: {
       genre: z.string().describe('Movie genre slug, or `all`. See description for the full set.'),
       type: z.enum(['movies']).describe('Reserved — always pass the literal value `movies`.'),
@@ -728,8 +764,10 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
       });
       const result = await hooks.present?.("/movies/genres/:genre/:type/:country/:year/:sort", response.data, args) ?? response.data;
       const responseHeaders = response.headers;
+      const pagination = response.pagination;
       const formatted = formatters['simkl_get_movies_by_genre'](result, args);
       return {
+        ...(hooks.apps ? { structuredContent: appData('simkl_get_movies_by_genre', result, args, pagination) } : {}),
         _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
@@ -770,13 +808,15 @@ export function registerTools(server: McpServer, client: any, getToken: () => st
     }
     );
 
-    server.registerTool(
-      'simkl_get_watchlist',
+    registerGeneratedAppTool(
+      server, hooks, 'simkl_get_watchlist',
       { description: 'Search the authenticated user’s cached watchlist. Filters by media type, status, and title, then returns compact matching items with progress, next episode, rating, and a Simkl link. Set memos=yes to include memo text and privacy when available.', inputSchema: z.object({ type: z.enum(['shows', 'movies', 'anime']).optional(), status: z.enum(['watching', 'plantowatch', 'hold', 'completed', 'dropped']).optional(), title: z.string().optional().describe('Case-insensitive title substring.'), memos: z.literal('yes').optional().describe('Include memo text and privacy from the library cache.'), limit: z.number().int().min(1).max(100).optional().describe('Maximum results; defaults to 50.'), offset: z.number().int().min(0).optional().describe('Zero-based number of matching results to skip; defaults to 0.') }).strict(), annotations: { readOnlyHint: true, idempotentHint: true } },
       async (args: any) => {
         try {
           if (!hooks.getWatchlist) throw new Error('Cached watchlist is unavailable');
-          return { content: [{ type: 'text', text: await hooks.getWatchlist(args) }] };
+          const result = await hooks.getWatchlist(args);
+          if (typeof result === 'string') return { content: [{ type: 'text', text: result }] };
+          return { content: [{ type: 'text', text: result.text }], structuredContent: result.structuredContent };
         } catch (error) {
           if (error instanceof LibraryQueryError) return { isError: true, content: [{ type: 'text', text: error.message }] };
           return toMcpErrorResult(error);

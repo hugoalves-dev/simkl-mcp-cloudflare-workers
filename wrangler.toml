@@ -45,7 +45,7 @@ class_name = "SimklIdResolutionGuard"
 
 # Generate metadata before local development, dry runs and all deployments.
 [build]
-command = "bun run capabilities"
+command = "bun run build:apps && bun run capabilities"
 
 # static assets configuration
 [assets]

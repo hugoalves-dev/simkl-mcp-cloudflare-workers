@@ -8,11 +8,12 @@
     "refresh:openapi": "bun run scripts/refresh-openapi.ts",
     "codegen": "bun run scripts/codegen.ts",
     "codegen:check": "bun run codegen && git diff --exit-code HEAD -- generated/tools.ts",
+    "build:apps": "bun run scripts/build-apps.ts",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "deploy:production": "wrangler deploy --env production",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p src/apps/browser/tsconfig.json",
     "capabilities": "bun run scripts/capabilities.ts",
     "capabilities:check": "bun run capabilities && git diff --exit-code -- static/capabilities.json",
     "smoke:capabilities": "bun run scripts/smoke-capabilities.ts"
@@ -30,6 +31,7 @@
   "license": "MIT",
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^0.2.3",
+    "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "^1.31.0",
     "agents": "^0.24.0",
     "oauth4webapi": "^3.8.8",
@@ -39,6 +41,7 @@
     "@cloudflare/workers-types": "^5.20261002.1",
     "@types/bun": "^1.4.2",
     "@types/node": "^22",
+    "esbuild": "0.28.1",
     "typescript": "^7.0.2",
     "wrangler": "^4.146.0"
   }
