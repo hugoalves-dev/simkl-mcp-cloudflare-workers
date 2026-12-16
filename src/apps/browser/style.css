@@ -65,3 +65,26 @@ button:disabled, fieldset:disabled button { cursor: default; opacity: .65; }
 .metric-card strong { display: block; font-size: 1.35rem; margin-top: 5px; overflow-wrap: anywhere; }
 .metric-bar { height: 8px; margin-top: 8px; background: var(--surface); border-radius: 5px; overflow: hidden; }
 .metric-bar span { display: block; height: 100%; background: var(--accent); }
+
+#cards.stack { grid-template-columns: minmax(0, 1fr); }
+.stack, #detail { overflow-wrap: anywhere; }
+.tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); }
+.metric-card p { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.metric-card b { color: var(--ink); }
+.metric-bar { height: 6px; margin-top: 4px; }
+.stack summary { cursor: pointer; color: var(--accent); padding-block: 6px; }
+.airing, .collection { display: flex; gap: 12px; padding: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; }
+.airing time { font-size: .9rem; color: var(--muted); flex: 0 0 5em; }
+.airing .card-link { background: transparent; text-decoration: none; }
+.airing .card-link:hover { text-decoration: underline; }
+.toggle { display: flex; align-items: center; min-height: 36px; font-weight: 500; }
+.toggle input { width: 18px; height: 18px; min-height: 0; accent-color: var(--accent); }
+.collection { width: 100%; text-align: left; }
+.collection small { display: block; color: var(--muted); margin-top: 4px; }
+.collection b { margin-left: auto; color: var(--accent); font-size: 1.5rem; }
+.collection img { width: 48px; border-radius: 5px; }
+.collection > :is(div, span), .airing > div { min-width: 0; flex: 1; }
+button.collection:hover { border-color: var(--accent); }
+.collection[draggable=true] { cursor: grab; }
+#status button { margin-left: 8px; }
+.tiles.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); }

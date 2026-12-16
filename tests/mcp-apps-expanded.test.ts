@@ -1,3 +1,4 @@
+import { dashboard } from '../src/apps/browser/statistics';
 import { describe, expect, test } from 'bun:test';
 import { appData } from '../src/apps/results';
 import { appOutputSchema } from '../src/apps/server';
@@ -52,4 +53,35 @@ describe('expanded MCP Apps payloads', () => {
     expect(appOutputSchema('simkl_get_user_custom_lists')).toBe(listsResult);
     expect(appOutputSchema('simkl_search_by_text')).toBe(mediaResult);
   });
+});
+
+test('collections normalize flat and nested titles, preserve positions and disclose mapping failures', () => {
+  const result = listsResult.parse(appData('simkl_get_custom_list', {
+    list: { id: '42', name: 'Film club', type: 'regular', media_type: 'movies', counts: { items: 8 }, permissions: ['add'] },
+    pagination: { page: 1, total_pages: 2 },
+    items: [
+      { type: 'movie', title: 'First', year: 2022, ids: { simkl: '12' }, user_position: 1 },
+      { movie: { title: 'Second', ids: { simkl_id: 13 } }, position: 2 },
+      { show: { title: 'Series', ids: { simkl: 14 } }, type: 'shows' },
+      { anime: { title: 'Animation', ids: { simkl: 15 } } },
+      { title: 'Fallback', ids: { simkl: 16 } },
+      { title: 'Missing ID' },
+    ],
+  }, {}));
+  expect(result.next).toBe(2);
+  expect(result.items[0]).toMatchObject({ id: 42, count: 8, permissions: ['add'], unmapped: 1, items: [
+    { id: 12, year: 2022, type: 'movies', position: 1 }, { id: 13, type: 'movies', position: 2 },
+    { id: 14, type: 'tv' }, { id: 15, type: 'anime' }, { id: 16, type: 'movies' },
+  ] });
+});
+
+test('dashboard keeps zero distinct from missing and excludes planned time and unwatched episodes', () => {
+  const model = dashboard(appData('simkl_my_stats', {
+    total_mins: 1500, watched_last_week: { total_mins: 0 },
+    movies: { total_mins: 60, plantowatch: { mins: 99999, count: 40 }, completed: { count: 0 } },
+    tv: { total_mins: 1440, watching: { watched_episodes_count: 10, total_episodes_count: 20 } },
+  }, {}), 'en-US');
+  expect(model.overview.map(([, value]) => value)).toEqual(['1 day 1 hr', '0', '10', '0 min']);
+  expect(model.groups[0].minutes).toBeUndefined();
+  expect(dashboard({ kind: 'stats', metrics: [] }).overview.every(([, value]) => value === '—')).toBe(true);
 });

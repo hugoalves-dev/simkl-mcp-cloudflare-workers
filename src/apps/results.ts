@@ -119,6 +119,12 @@ export function calendarData(value: unknown, type: 'tv' | 'anime', date?: unknow
   }) };
 }
 
+function listMediaType(value: unknown) {
+  if (value === 'movie' || value === 'movies') return 'movies';
+  if (value === 'show' || value === 'shows' || value === 'tv') return 'tv';
+  return value === 'anime' ? 'anime' : undefined;
+}
+
 export function customListsData(value: unknown, pagination?: PaginationInfo | null) {
   const detail = isRecord(value) && isRecord(value.list)
     ? { ...value.list, items: Array.isArray(value.items) ? value.items : value.list.items } : undefined;
@@ -129,14 +135,31 @@ export function customListsData(value: unknown, pagination?: PaginationInfo | nu
   const pageCount = pagination?.pageCount ?? count(rawPagination?.total_pages ?? rawPagination?.page_count);
   const items = rows.slice(0, MAX_MEDIA).flatMap(raw => {
     if (!isRecord(raw)) return [];
-    const id = count(raw.id ?? raw.list_id); const name = text(raw.name ?? raw.title, 255);
+    const id = count(Number(raw.id ?? raw.list_id)); const name = text(raw.name ?? raw.title, 255);
     if (!id || !name) return [];
     const mediaRows = Array.isArray(raw.items) ? raw.items : Array.isArray(raw.list) ? raw.list : [];
-    return [{ id, name, mediaType: text(raw.media_type, 32), privacy: text(raw.privacy, 32),
+    const mediaType = listMediaType(raw.media_type);
+    const mapped = mediaRows.slice(0, MAX_MEDIA).flatMap(entry => {
+      if (!isRecord(entry)) return [];
+      const nested = ['movie', 'show', 'anime'].find(key => isRecord(entry[key]));
+      const title = nested ? entry[nested] : entry;
+      if (!isRecord(title)) return [];
+      const type = listMediaType(entry.type) ?? listMediaType(title.type) ??
+        (nested === 'show' && mediaType === 'anime' ? mediaType : listMediaType(nested)) ?? mediaType;
+      const fallback = title.simkl_id ?? entry.simkl_id ?? title.id;
+      return mediaItem({ ...title, ids: title.ids ?? entry.ids }, type, String(fallback)).map(item => ({
+        ...item, position: count(entry.user_position ?? entry.position),
+      }));
+    });
+    const top = Array.isArray(raw.top_items) ? raw.top_items[0] : undefined;
+    return [{ id, name, mediaType, listType: text(raw.type, 32),
+      cover: isRecord(top) ? posterUrl(top.poster) : undefined,
+      count: isRecord(raw.counts) ? count(raw.counts.items) : count(raw.items_count),
+      unmapped: mediaRows.length - mapped.length, privacy: text(raw.privacy, 32),
       pinned: typeof raw.pinned === 'boolean' ? raw.pinned : undefined,
       permission: text(raw.permission ?? raw.effective_permission, 32),
       permissions: Array.isArray(raw.permissions) ? raw.permissions.flatMap(permission => typeof permission === 'string' ? [permission.slice(0, 32)] : []).slice(0, 40) : undefined,
-      items: mediaRows.slice(0, MAX_MEDIA).flatMap(item => mediaItem(isRecord(item) ? (item.show ?? item.anime ?? item.movie ?? item) : item)) }];
+      items: mapped }];
   });
   return { kind: 'lists' as const, items,
     next: page !== undefined && pageCount !== undefined && page >= 1 && page < pageCount ? page + 1 : undefined };

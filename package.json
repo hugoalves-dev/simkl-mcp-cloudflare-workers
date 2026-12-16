@@ -42,6 +42,7 @@
     "@types/bun": "^1.4.2",
     "@types/node": "^22",
     "esbuild": "0.28.1",
+    "playwright": "^1.66.0",
     "typescript": "^7.0.2",
     "wrangler": "^4.146.0"
   }
