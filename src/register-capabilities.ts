@@ -36,7 +36,8 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
         if (path !== '/sync/history') return library.write(path, options);
         const token = getToken();
         const preferences = userPreferences(await library.getSettings(token));
-        return library.write(path, { ...options, body: await prepareHistoryDates(options.body, preferences, client, redirectGuard) }, token);
+        return library.write(path, { ...options, body: await prepareHistoryDates(options.body, preferences, client, redirectGuard,
+          token ? () => library.readCachedProgress?.(token) ?? Promise.resolve(undefined) : undefined) }, token);
       },
       present: async (path, response, args) => {
         const token = getToken();
