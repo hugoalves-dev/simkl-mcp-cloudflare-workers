@@ -377,3 +377,17 @@ test('reorder-only collaborator can move existing titles but cannot add new ones
   expect((await update({ list_id: 42, movies: [{ ids: { simkl: 2 }, user_position: 2 }] })).isError).toBe(true);
   expect(calls.map(call => call.options.method)).toEqual(['GET', 'GET', 'POST', 'GET', 'GET']);
 });
+
+test('custom list detail keeps the original JSON alongside mapped app titles', async () => {
+  const payload = {
+    list: { id: 42, name: 'Animation', media_type: 'anime', type: 'favorite' },
+    items: [{ title: 'Example', ids: { simkl: 81 }, type: 'anime', position: 1 }],
+    pagination: { page: 2, total_pages: 2 },
+  };
+  const { calls, handlers } = fakeService(() => payload);
+  const result = await handlers.get('simkl_get_custom_list')!({ list_id: 42, page: 2 });
+  expect(calls[0].options.query?.page).toBe(2);
+  expect(JSON.parse(result.content[0].text)).toEqual(payload);
+  expect(result.structuredContent.items[0].items[0]).toMatchObject({ id: 81, title: 'Example', type: 'anime' });
+  expect(result.structuredContent.next).toBeUndefined();
+});

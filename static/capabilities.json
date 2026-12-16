@@ -7608,6 +7608,24 @@
                     "maxLength": 32
                   }
                 },
+                "listType": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cover": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "unmapped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "items": {
                   "maxItems": 100,
                   "type": "array",
@@ -7667,6 +7685,11 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 10
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [
@@ -7803,6 +7826,24 @@
                     "maxLength": 32
                   }
                 },
+                "listType": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cover": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "unmapped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "items": {
                   "maxItems": 100,
                   "type": "array",
@@ -7862,6 +7903,11 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 10
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": [

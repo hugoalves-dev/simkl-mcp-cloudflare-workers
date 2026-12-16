@@ -55,7 +55,9 @@ const airing = z.object({
 const metric = z.object({ label: z.string().max(120), value: z.union([z.string().max(120), z.number(), z.boolean()]) });
 const customList = z.object({ id: z.number().int().positive(), name: z.string().max(255), mediaType: z.string().max(32).optional(),
   privacy: z.string().max(32).optional(), pinned: z.boolean().optional(), permission: z.string().max(32).optional(), permissions: z.array(z.string().max(32)).max(40).optional(),
-  items: z.array(media).max(MAX_MEDIA).optional() });
+  listType: z.string().max(32).optional(), count: z.number().int().nonnegative().optional(),
+  cover: media.shape.poster, unmapped: z.number().int().nonnegative().optional(),
+  items: z.array(media.extend({ position: z.number().int().nonnegative().optional() })).max(MAX_MEDIA).optional() });
 const rewatch = z.object({ id: z.number().int().positive(), rewatchId: z.number().int().positive(), type: mediaType,
   title: z.string().max(250), status: z.string().max(32).optional(), watched: z.number().int().nonnegative().optional(),
   total: z.number().int().nonnegative().optional(), date: z.string().max(40).optional() });
