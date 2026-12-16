@@ -12,7 +12,7 @@ import {
 } from './types.js';
 
 export const recordedEpisodeDates = {
-  extended: 'full', episode_watched_at: 'yes', include_all_episodes: 'original',
+  extended: 'full,full_seasons_tmdb', episode_watched_at: 'yes', include_all_episodes: 'original',
 };
 
 export async function fetchInitialLibrary(client: SimklClient, accessToken: string, knownActivities?: Record<string, unknown>, run?: LibrarySyncRun): Promise<LibraryCandidate> {
