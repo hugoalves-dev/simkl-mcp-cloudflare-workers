@@ -25,11 +25,29 @@ function hasExactLink(html: string, expectedUrl: string, base: string): boolean 
 const base = process.argv[2];
 if (!base) throw new Error('Usage: bun run smoke:capabilities https://YOUR-WORKER');
 const expected = await discoverCapabilities();
-const response = await fetch(new URL('/capabilities.json', base), { cache: 'no-store' });
-if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
-if (!response.headers.get('cache-control')?.includes('no-cache')) throw new Error('Catalog must revalidate');
-const actual = await response.json();
-if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('Deployed catalog differs from this build');
+const catalogUrl = new URL('/capabilities.json', base);
+const propagationAttempts = 7;
+let catalogMatches = false;
+
+for (let attempt = 1; attempt <= propagationAttempts; attempt++) {
+  const response = await fetch(catalogUrl, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
+  if (!response.headers.get('cache-control')?.includes('no-cache')) throw new Error('Catalog must revalidate');
+
+  const actual = await response.json();
+  if (JSON.stringify(actual) === JSON.stringify(expected)) {
+    catalogMatches = true;
+    break;
+  }
+
+  if (attempt < propagationAttempts) {
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
+  }
+}
+
+if (!catalogMatches) {
+  throw new Error(`Deployed catalog differs from this build after ${propagationAttempts} attempts`);
+}
 const page = await fetch(new URL('/', base), { cache: 'no-store' });
 const html = await page.text();
 if (!page.ok || !html.includes('/capabilities.json') || !hasExactLink(html, 'https://buymeacoffee.com/vitorhugo1207', base) || !html.includes('Streamable HTTP')) throw new Error('Landing page does not reflect this build');
