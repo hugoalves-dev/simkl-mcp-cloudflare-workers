@@ -137,7 +137,7 @@ test('post-edit sync reconciles authoritative episode dates and concurrent chang
     { movies: [{ movie: other.movie, user_rating: 7 }] }]);
   const result = await refreshLibrary(client, 'token', before, { ...opts, force: true, editedMedia: ['shows'] });
   expect(calls.map(call => call.url.pathname)).toEqual(['/sync/activities', '/sync/all-items/shows', '/sync/all-items/movies', '/sync/ratings']);
-  expect(calls[1].url.searchParams.get('extended')).toBe('full');
+  expect(calls[1].url.searchParams.get('extended')).toBe('full,full_seasons_tmdb');
   expect(calls[1].url.searchParams.get('episode_watched_at')).toBe('yes');
   expect(calls[1].url.searchParams.get('include_all_episodes')).toBe('original');
   expect(result.items.shows).toEqual([updated]);

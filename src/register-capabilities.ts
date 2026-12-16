@@ -10,7 +10,7 @@ import { registerCustomListTools } from './tools/custom-lists.js';
 import { registerTools } from '../generated/tools.js';
 import type { LibraryAdapter } from './library/adapter';
 import { toMcpErrorResult } from './api/errors';
-import { selectWatchlist, watchlistResourceContents } from './library/watchlist';
+import { LibraryQueryError, selectWatchlist, watchlistResourceContents } from './library/watchlist';
 import { withRating } from './format/media';
 import { applyAnimeTitleLanguage, applySpoilerPreferences, hideAnimeSuggestions, isAnime, userPreferences } from './library/preferences';
 import { isRecord, type LibraryItems } from './library/types';
@@ -35,8 +35,16 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
       write: async (path, options) => {
         if (path !== '/sync/history') return library.write(path, options);
         const token = getToken();
-        const preferences = userPreferences(await library.getSettings(token));
-        return library.write(path, { ...options, body: await prepareHistoryDates(options.body, preferences, client, redirectGuard) }, token);
+        const settings = await library.getSettings(token);
+        if (options.query?.allow_rewatch === 'yes') {
+          const accountType = isRecord(settings.account) ? settings.account.type : undefined;
+          if (!['pro', 'vip'].includes(String(accountType).toLowerCase())) {
+            throw new LibraryQueryError('Recording rewatches requires a Simkl PRO or VIP account.');
+          }
+        }
+        const preferences = userPreferences(settings);
+        return library.write(path, { ...options, body: await prepareHistoryDates(options.body, preferences, client, redirectGuard,
+          token ? () => library.readCachedProgress?.(token) ?? Promise.resolve(undefined) : undefined) }, token);
       },
       present: async (path, response, args) => {
         const token = getToken();

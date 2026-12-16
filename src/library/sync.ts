@@ -15,6 +15,10 @@ export const recordedEpisodeDates = {
   extended: 'full', episode_watched_at: 'yes', include_all_episodes: 'original',
 };
 
+// Only detailed canonical deltas need alternate numbering; rewatch tracking
+// uses native episode coordinates and must keep its existing compact contract.
+export const recordedEpisodeDatesWithTmdb = { ...recordedEpisodeDates, extended: 'full,full_seasons_tmdb' };
+
 export async function fetchInitialLibrary(client: SimklClient, accessToken: string, knownActivities?: Record<string, unknown>, run?: LibrarySyncRun): Promise<LibraryCandidate> {
   const telemetry = run ?? createLibrarySyncRun();
   const activities = knownActivities ?? await observeLibrarySyncRequest(

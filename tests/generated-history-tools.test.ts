@@ -68,3 +68,14 @@ test('history add and remove use POST and preserve the legacy episode argument',
     path, expect.objectContaining({ method: 'POST', body: { episodes: [episode] } }),
   ]));
 });
+
+test('generated history schemas advertise and accept episode-level IDs and TMDB numbering', () => {
+  const tools = new Map<string, any>();
+  registerTools({ registerTool(name: string, config: any) { tools.set(name, config); } } as any, {} as any, () => undefined);
+  for (const name of ['simkl_mark_watched', 'simkl_remove_from_history']) {
+    const schema = tools.get(name).inputSchema;
+    expect(schema.episodes.safeParse([{ ids: { tmdb: 62086 } }]).success).toBe(true);
+    expect(schema.shows.safeParse([{ ids: { simkl: 5 }, use_tmdb_seasons: true, episodes: [{ ids: { tvdb: 123 } }] }]).success).toBe(true);
+    expect(tools.get(name).inputSchema.shows.unwrap().element.shape.use_tmdb_seasons).toBeDefined();
+  }
+});

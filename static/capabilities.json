@@ -493,6 +493,18 @@
                       },
                       "anidb": {
                         "type": "string"
+                      },
+                      "tmdb": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
                       }
                     },
                     "additionalProperties": {}
@@ -711,6 +723,18 @@
                       },
                       "anidb": {
                         "type": "string"
+                      },
+                      "tmdb": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
                       }
                     },
                     "additionalProperties": {}
@@ -1183,7 +1207,7 @@
     },
     {
       "name": "simkl_mark_watched",
-      "description": "Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.",
+      "description": "Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Prefer season and number. Use an episode-specific ids.tmdb, ids.tvdb or ids.anidb only when coordinates are unknown; never send an IMDb episode ID. Top-level ID-only episodes need no parent title. Set use_tmdb_seasons on a show/anime item for TMDB coordinates. Set allow_rewatch=yes only on explicit user request, never for imports or retries; reuse rewatch_id after starting a session. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1409,16 +1433,43 @@
                                   "type": "string"
                                 },
                                 "tmdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "tvdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "mal": {
                                   "type": "string"
                                 },
                                 "anidb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "anilist": {
                                   "type": "string"
@@ -1476,6 +1527,117 @@
                     "closed",
                     "completed"
                   ]
+                },
+                "episodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "season": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "watched_at": {
+                        "type": "string"
+                      },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "simkl": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "imdb": {
+                            "type": "string"
+                          },
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "mal": {
+                            "type": "string"
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "anilist": {
+                            "type": "string"
+                          },
+                          "kitsu": {
+                            "type": "string"
+                          },
+                          "anisearch": {
+                            "type": "string"
+                          },
+                          "animeplanet": {
+                            "type": "string"
+                          },
+                          "livechart": {
+                            "type": "string"
+                          },
+                          "letterboxd": {
+                            "type": "string"
+                          },
+                          "netflix": {
+                            "type": "string"
+                          },
+                          "hulu": {
+                            "type": "string"
+                          },
+                          "crunchyroll": {
+                            "type": "string"
+                          },
+                          "traktslug": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": {}
+                      }
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "use_tmdb_seasons": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": {}
@@ -1485,7 +1647,107 @@
             "type": "array",
             "items": {
               "type": "object",
-              "properties": {},
+              "properties": {
+                "season": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "watched_at": {
+                  "type": "string"
+                },
+                "ids": {
+                  "type": "object",
+                  "properties": {
+                    "simkl": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "imdb": {
+                      "type": "string"
+                    },
+                    "tmdb": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "tvdb": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mal": {
+                      "type": "string"
+                    },
+                    "anidb": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "anilist": {
+                      "type": "string"
+                    },
+                    "kitsu": {
+                      "type": "string"
+                    },
+                    "anisearch": {
+                      "type": "string"
+                    },
+                    "animeplanet": {
+                      "type": "string"
+                    },
+                    "livechart": {
+                      "type": "string"
+                    },
+                    "letterboxd": {
+                      "type": "string"
+                    },
+                    "netflix": {
+                      "type": "string"
+                    },
+                    "hulu": {
+                      "type": "string"
+                    },
+                    "crunchyroll": {
+                      "type": "string"
+                    },
+                    "traktslug": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": {}
+                }
+              },
               "additionalProperties": {}
             }
           },
@@ -1604,16 +1866,43 @@
                                   "type": "string"
                                 },
                                 "tmdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "tvdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "mal": {
                                   "type": "string"
                                 },
                                 "anidb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "anilist": {
                                   "type": "string"
@@ -1671,6 +1960,120 @@
                     "closed",
                     "completed"
                   ]
+                },
+                "episodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "season": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "watched_at": {
+                        "type": "string"
+                      },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "simkl": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "imdb": {
+                            "type": "string"
+                          },
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "mal": {
+                            "type": "string"
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "anilist": {
+                            "type": "string"
+                          },
+                          "kitsu": {
+                            "type": "string"
+                          },
+                          "anisearch": {
+                            "type": "string"
+                          },
+                          "animeplanet": {
+                            "type": "string"
+                          },
+                          "livechart": {
+                            "type": "string"
+                          },
+                          "letterboxd": {
+                            "type": "string"
+                          },
+                          "netflix": {
+                            "type": "string"
+                          },
+                          "hulu": {
+                            "type": "string"
+                          },
+                          "crunchyroll": {
+                            "type": "string"
+                          },
+                          "traktslug": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": {}
+                      }
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "use_tmdb_seasons": {
+                  "type": "boolean"
+                },
+                "use_tvdb_anime_seasons": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": {}
@@ -1690,7 +2093,7 @@
     },
     {
       "name": "simkl_remove_from_history",
-      "description": "Remove canonical watch history or library entries using movies[], shows[], anime[], and/or episodes[]. This can remove the original watch and watchlist entry. To delete only a rewatch session while preserving canonical history, use simkl_delete_rewatch with its required rewatch_id.",
+      "description": "Remove canonical watch history or library entries using movies[], shows[], anime[], and/or episodes[]. Prefer season and number; use TMDB, TVDB or AniDB episode IDs only when coordinates are unknown. Set use_tmdb_seasons for TMDB coordinates. This can remove the original watch and watchlist entry. To delete only a rewatch session while preserving canonical history, use simkl_delete_rewatch with its required rewatch_id.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1890,16 +2293,43 @@
                                   "type": "string"
                                 },
                                 "tmdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "tvdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "mal": {
                                   "type": "string"
                                 },
                                 "anidb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "anilist": {
                                   "type": "string"
@@ -1946,6 +2376,117 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "episodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "season": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "watched_at": {
+                        "type": "string"
+                      },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "simkl": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "imdb": {
+                            "type": "string"
+                          },
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "mal": {
+                            "type": "string"
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "anilist": {
+                            "type": "string"
+                          },
+                          "kitsu": {
+                            "type": "string"
+                          },
+                          "anisearch": {
+                            "type": "string"
+                          },
+                          "animeplanet": {
+                            "type": "string"
+                          },
+                          "livechart": {
+                            "type": "string"
+                          },
+                          "letterboxd": {
+                            "type": "string"
+                          },
+                          "netflix": {
+                            "type": "string"
+                          },
+                          "hulu": {
+                            "type": "string"
+                          },
+                          "crunchyroll": {
+                            "type": "string"
+                          },
+                          "traktslug": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": {}
+                      }
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "use_tmdb_seasons": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": {}
@@ -2066,16 +2607,43 @@
                                   "type": "string"
                                 },
                                 "tmdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "tvdb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "mal": {
                                   "type": "string"
                                 },
                                 "anidb": {
-                                  "type": "string"
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
                                 },
                                 "anilist": {
                                   "type": "string"
@@ -2122,6 +2690,120 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "episodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "season": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "number": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "watched_at": {
+                        "type": "string"
+                      },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "simkl": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "imdb": {
+                            "type": "string"
+                          },
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "mal": {
+                            "type": "string"
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "anilist": {
+                            "type": "string"
+                          },
+                          "kitsu": {
+                            "type": "string"
+                          },
+                          "anisearch": {
+                            "type": "string"
+                          },
+                          "animeplanet": {
+                            "type": "string"
+                          },
+                          "livechart": {
+                            "type": "string"
+                          },
+                          "letterboxd": {
+                            "type": "string"
+                          },
+                          "netflix": {
+                            "type": "string"
+                          },
+                          "hulu": {
+                            "type": "string"
+                          },
+                          "crunchyroll": {
+                            "type": "string"
+                          },
+                          "traktslug": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": {}
+                      }
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "use_tmdb_seasons": {
+                  "type": "boolean"
+                },
+                "use_tvdb_anime_seasons": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": {}
@@ -2131,7 +2813,107 @@
             "type": "array",
             "items": {
               "type": "object",
-              "properties": {},
+              "properties": {
+                "season": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "watched_at": {
+                  "type": "string"
+                },
+                "ids": {
+                  "type": "object",
+                  "properties": {
+                    "simkl": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "imdb": {
+                      "type": "string"
+                    },
+                    "tmdb": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "tvdb": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mal": {
+                      "type": "string"
+                    },
+                    "anidb": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "anilist": {
+                      "type": "string"
+                    },
+                    "kitsu": {
+                      "type": "string"
+                    },
+                    "anisearch": {
+                      "type": "string"
+                    },
+                    "animeplanet": {
+                      "type": "string"
+                    },
+                    "livechart": {
+                      "type": "string"
+                    },
+                    "letterboxd": {
+                      "type": "string"
+                    },
+                    "netflix": {
+                      "type": "string"
+                    },
+                    "hulu": {
+                      "type": "string"
+                    },
+                    "crunchyroll": {
+                      "type": "string"
+                    },
+                    "traktslug": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": {}
+                }
+              },
               "additionalProperties": {}
             }
           },
@@ -2998,7 +3780,7 @@
     },
     {
       "name": "simkl_get_show_episodes",
-      "description": "List TV episodes with finale_type_description (Mid-season Finale, Season Finale, Series Finale, or Not a finale). A null finale_type value means Not a finale; numeric finale_type codes are omitted from the MCP response. Anime is unaffected.",
+      "description": "List TV episodes with finale_type_description (Mid-season Finale, Season Finale, Series Finale, or Not a finale). A null finale_type value means Not a finale; numeric finale_type codes are omitted from the MCP response. Includes IMDb episode ratings and votes when available. When presenting results, link to the parent title on Simkl (https://simkl.com/tv/{id}/, with slug if known). Anime is unaffected.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3022,7 +3804,7 @@
     },
     {
       "name": "simkl_get_anime_episodes",
-      "description": "List episodes for an anime",
+      "description": "List anime episodes and specials, including IMDb ratings and votes when available. When presenting results, link to the parent title on Simkl (https://simkl.com/anime/{id}/, with slug if known).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3540,15 +4322,57 @@
                         "exclusiveMinimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "watched_at": {
                         "type": "string",
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                       }
                     },
-                    "required": [
-                      "number"
-                    ],
                     "additionalProperties": {}
                   }
                 }
@@ -3558,6 +4382,12 @@
               ],
               "additionalProperties": {}
             }
+          },
+          "use_tmdb_seasons": {
+            "type": "boolean"
+          },
+          "use_tvdb_anime_seasons": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3637,15 +4467,57 @@
                         "exclusiveMinimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "watched_at": {
                         "type": "string",
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                       }
                     },
-                    "required": [
-                      "number"
-                    ],
                     "additionalProperties": {}
                   }
                 }
@@ -3655,6 +4527,12 @@
               ],
               "additionalProperties": {}
             }
+          },
+          "use_tmdb_seasons": {
+            "type": "boolean"
+          },
+          "use_tvdb_anime_seasons": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3673,7 +4551,7 @@
     },
     {
       "name": "simkl_delete_rewatch",
-      "description": "Delete one explicitly identified rewatch session without changing the original watch or library entry. Requires PRO/VIP and the session rewatch_id. Supply seasons with episode numbers to remove only those rewatched episodes; omit seasons to delete the whole session.",
+      "description": "Delete one explicitly identified rewatch session without changing the original watch or library entry. Requires PRO/VIP and the session rewatch_id. Supply seasons with episode numbers or episode IDs to remove only those rewatched episodes; omit seasons to delete the whole session.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3724,15 +4602,57 @@
                         "exclusiveMinimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "watched_at": {
                         "type": "string",
                         "format": "date-time",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                       }
                     },
-                    "required": [
-                      "number"
-                    ],
                     "additionalProperties": {}
                   }
                 }
@@ -3743,6 +4663,12 @@
               ],
               "additionalProperties": false
             }
+          },
+          "use_tmdb_seasons": {
+            "type": "boolean"
+          },
+          "use_tvdb_anime_seasons": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3801,7 +4727,7 @@
     },
     {
       "name": "simkl_stop_watching",
-      "description": "Stop watching and return the Simkl scrobble response. A 409 already_watched conflict is an already_recorded success with the original watched_at: do not retry. Set allow_rewatch=true only when the user explicitly chose to record this playback as a rewatch; it requires PRO/VIP and progress of at least 80%.",
+      "description": "Stop watching and return the Simkl scrobble response. Episode IDs can be TMDB, TVDB or AniDB; otherwise use season and number. A 409 already_watched conflict is an already_recorded success with the original watched_at: do not retry. Set allow_rewatch=true only when the user explicitly chose to record this playback as a rewatch; it requires PRO/VIP and progress of at least 80%.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3831,7 +4757,7 @@
     },
     {
       "name": "simkl_edit_watch_dates",
-      "description": "Edit dates on existing Simkl library items in place; never remove and re-add a title to change its dates. Use \"unknown\" for watched_at or added_at when the user does not remember the date. Use a rewatch_id only after the user chooses an existing session. Simkl saves future dates as now. Rewatch dates must not precede the original watch and must respect the two-day gap; \"unknown\" is exempt from both.",
+      "description": "Edit dates on existing Simkl library items in place; never remove and re-add a title to change its dates. Use \"unknown\" for watched_at or added_at when the user does not remember the date. Use a rewatch_id only after the user chooses an existing session. Episodes accept a number or their own TMDB, TVDB or AniDB ID. Set use_tmdb_seasons when the supplied coordinates are from TMDB. Simkl saves future dates as now. Rewatch dates must not precede the original watch and must respect the two-day gap; \"unknown\" is exempt from both.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3960,6 +4886,9 @@
                   "exclusiveMinimum": 0,
                   "maximum": 9007199254740991
                 },
+                "use_tmdb_seasons": {
+                  "type": "boolean"
+                },
                 "seasons": {
                   "minItems": 1,
                   "type": "array",
@@ -3982,6 +4911,51 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "ids": {
+                              "type": "object",
+                              "properties": {
+                                "tmdb": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[1-9]\\d*$"
+                                    }
+                                  ]
+                                },
+                                "tvdb": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[1-9]\\d*$"
+                                    }
+                                  ]
+                                },
+                                "anidb": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[1-9]\\d*$"
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            },
                             "watched_at": {
                               "anyOf": [
                                 {
@@ -3998,7 +4972,6 @@
                             }
                           },
                           "required": [
-                            "number",
                             "watched_at"
                           ],
                           "additionalProperties": false
@@ -4023,6 +4996,51 @@
                         "minimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "watched_at": {
                         "anyOf": [
                           {
@@ -4039,7 +5057,6 @@
                       }
                     },
                     "required": [
-                      "number",
                       "watched_at"
                     ],
                     "additionalProperties": false
@@ -4111,6 +5128,9 @@
                   "exclusiveMinimum": 0,
                   "maximum": 9007199254740991
                 },
+                "use_tmdb_seasons": {
+                  "type": "boolean"
+                },
                 "seasons": {
                   "minItems": 1,
                   "type": "array",
@@ -4133,6 +5153,51 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "ids": {
+                              "type": "object",
+                              "properties": {
+                                "tmdb": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[1-9]\\d*$"
+                                    }
+                                  ]
+                                },
+                                "tvdb": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[1-9]\\d*$"
+                                    }
+                                  ]
+                                },
+                                "anidb": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[1-9]\\d*$"
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            },
                             "watched_at": {
                               "anyOf": [
                                 {
@@ -4149,7 +5214,6 @@
                             }
                           },
                           "required": [
-                            "number",
                             "watched_at"
                           ],
                           "additionalProperties": false
@@ -4174,6 +5238,51 @@
                         "minimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "ids": {
+                        "type": "object",
+                        "properties": {
+                          "tmdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "tvdb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          },
+                          "anidb": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d*$"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "watched_at": {
                         "anyOf": [
                           {
@@ -4190,7 +5299,6 @@
                       }
                     },
                     "required": [
-                      "number",
                       "watched_at"
                     ],
                     "additionalProperties": false

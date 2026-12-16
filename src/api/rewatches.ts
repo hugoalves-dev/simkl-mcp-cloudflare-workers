@@ -9,7 +9,7 @@ type RewatchWriteOptions = Omit<RequestOptions, 'method'> & { method: 'POST' };
 export interface RewatchItem extends Record<string, unknown> {
   ids: Record<string, string | number>;
   watched_at?: string;
-  seasons?: Array<{ number: number; episodes?: Array<{ number: number; watched_at?: string }> }>;
+  seasons?: Array<{ number: number; episodes?: Array<{ number?: number; ids?: Record<string, string | number>; watched_at?: string }> }>;
 }
 
 export interface RewatchItemInput {
@@ -17,6 +17,8 @@ export interface RewatchItemInput {
   ids: Record<string, string | number>;
   watched_at?: string;
   seasons?: RewatchItem['seasons'];
+  use_tmdb_seasons?: boolean;
+  use_tvdb_anime_seasons?: boolean;
 }
 
 export interface RewatchStartInput extends RewatchItemInput {
@@ -160,12 +162,17 @@ export class RewatchService {
   }
 
   private toItem(input: RewatchItemInput): RewatchItem {
+    if (input.use_tmdb_seasons && input.use_tvdb_anime_seasons) throw new Error('choose only one episode numbering scheme');
+    if (input.use_tvdb_anime_seasons && input.mediaType !== 'anime') throw new Error('TVDB anime numbering is anime-only');
+    if (input.use_tmdb_seasons && input.mediaType === 'movies') throw new Error('TMDB episode numbering requires a show or anime');
     if (!hasValidMediaIds(input.ids)) throw new Error('at least one valid media identifier is required');
     if (input.watched_at && !Number.isFinite(Date.parse(input.watched_at))) throw new Error('watched_at must be a valid date');
     return {
       ids: input.ids,
       ...(input.watched_at ? { watched_at: input.watched_at } : {}),
       ...(input.seasons ? { seasons: input.seasons } : {}),
+      ...(input.use_tmdb_seasons !== undefined ? { use_tmdb_seasons: input.use_tmdb_seasons } : {}),
+      ...(input.use_tvdb_anime_seasons !== undefined ? { use_tvdb_anime_seasons: input.use_tvdb_anime_seasons } : {}),
     };
   }
 

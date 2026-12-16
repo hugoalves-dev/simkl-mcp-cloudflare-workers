@@ -54,7 +54,7 @@ export function applySpoilerPreferences(
     const episode = episodeContext || (typeof value.episode === 'number' && !('anime_type' in value));
     const result = { ...value };
     // Keep spoilers hidden when the local snapshot cannot establish watch progress.
-    if (spoilers.hide_ratings === true && !started(itemProgress) && isRecord(result.ratings)) {
+    if (spoilers.hide_ratings === true && (episode ? !watchedEpisode(result, itemProgress) : !started(itemProgress)) && isRecord(result.ratings)) {
       const ratings = { ...result.ratings };
       delete ratings.simkl;
       delete ratings.imdb;
