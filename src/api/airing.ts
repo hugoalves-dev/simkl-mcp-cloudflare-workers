@@ -1,5 +1,6 @@
 import { asAiring, formatList, type MediaItem } from '../format/media';
 import { resolveSimklCalendarDay, simklCalendarPaths } from './calendar';
+import { calendarData } from '../apps/results';
 
 export type SimklAiringType = 'tv' | 'anime';
 export type SimklAiringSort = 'time' | 'rank' | 'popularity';
@@ -161,6 +162,7 @@ export async function formatAiringTool(
   args: { date?: string; sort?: SimklAiringSort; timeZone?: string },
 ) {
   const items = await getAiringItems(client, type, args.date, args.sort, new Date(), args.timeZone);
-  return { content: formatList(items, asAiring, 20, type).map(text => ({ type: 'text' as const, text })) };
+  return { content: formatList(items, asAiring, 20, type).map(text => ({ type: 'text' as const, text })),
+    structuredContent: calendarData(items, type, args.date) };
 }
 

@@ -221,11 +221,17 @@ Public catalog GET responses are cached in the Cloudflare Workers Cache API usin
 ## Interactive MCP Apps
 
 In a host that supports the [MCP Apps extension](https://modelcontextprotocol.io/extensions/apps/overview), run
-`simkl_search_by_text` to open Discovery or `simkl_get_watchlist` to open Library.
-Discovery supports title search, trending, genre browsing and server-provided pagination.
-Library supports title, media type and status filters, progress, ratings when visible and manual refresh.
-Select a title for details, browse episodes by season, or explicitly add a title to Plan to watch,
-mark a movie or episode watched, or save a title rating. The same tools retain their text responses in legacy clients.
+`simkl_search_by_text` to open Discovery or `simkl_get_watchlist` to open Library. The registered
+resources also include episode exploration, statistics, calendar, custom-list and rewatch views.
+Discovery supports title search, trending, genre browsing and server-provided pagination. Library
+supports title, media type and status filters, progress, ratings when visible and manual refresh.
+Episode views include season selection, IMDb ratings and votes, progress, multi-episode marking,
+and a rating chart; history removal asks for confirmation. Statistics show only metrics present in
+Simkl's response. The calendar navigates day, week or month in the host time zone and can filter to
+followed titles. Custom lists show privacy and effective permissions and expose permission-aware
+list actions. Rewatch sessions can be resumed, updated or deleted with confirmation. Title details
+include Simkl links, artwork and contextual library actions. The same tools retain their text
+responses in legacy clients.
 
 The iframe uses the official MCP Apps bridge. The host forwards calls through the same
 MCP connection and Simkl OAuth session. The app resources are static, with no account
@@ -235,15 +241,16 @@ apply on the server before the app receives catalog and episode data. Library op
 use the existing account cache, refresh cooldown and write paths. If Simkl asks for an
 explicit watch date, use the existing text tool with `watched_at`.
 
-Both views were tested with MCP Apps `AppBridge` 1.7.5 in Chromium
-156.0.8078.79, using a fixture account and the repository's MCP tools. ChatGPT and Claude were not verified with
+Discovery and Library were manually tested with MCP Apps `AppBridge` 1.7.5 in Chromium
+156.0.8078.79, using a fixture account and the repository's MCP tools. Expanded view contracts,
+resource discovery and data mapping are covered by the test suite; ChatGPT and Claude were not verified with
 live accounts. Hosts must support `text/html;profile=mcp-app` and iframe-to-server
 tool calls for interactive controls to work.
 
 ## Development
 
 Wrangler runs `bun run build:apps` before local development, dry runs and deployment.
-That command packages both views as self-contained documents under
+That command packages all seven views as self-contained documents under
 `static/mcp-apps/`. The Worker reads them through the ASSETS binding and exposes
 them as versioned `ui://` resources. For a test run outside Wrangler, run
 `bun run build:apps` before `bun test`.

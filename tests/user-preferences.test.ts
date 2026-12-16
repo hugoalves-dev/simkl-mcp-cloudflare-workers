@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { applyHistoryDatePreferences, applySpoilerPreferences } from '../src/library/preferences';
+import { withTvFinaleDescriptions } from '../src/format/episodes';
 
 test('history applies the unknown timestamp without replacing supplied or inherited dates', () => {
   const body = {
@@ -29,6 +30,15 @@ test('spoiler preferences redact episode metadata without changing the source', 
   }, true);
   expect(result).toEqual([{ episode: 1, date: '2026-01-01' }]);
   expect(episodes[0].title).toBe('Secret');
+});
+
+test('spoiler preferences suppress finale labels for unwatched episodes in structured output', () => {
+  const episode = { season: 1, episode: 1, title: 'Secret', finale_type: 3 };
+  const safe = applySpoilerPreferences(withTvFinaleDescriptions([episode]), {
+    spoilers: { hide_episode_titles: true },
+  }, true);
+  expect(safe).toEqual([{ season: 1, episode: 1 }]);
+  expect(episode).toEqual({ season: 1, episode: 1, title: 'Secret', finale_type: 3 });
 });
 
 test('movie statistics retain null counts and absent buckets under spoiler preferences', () => {

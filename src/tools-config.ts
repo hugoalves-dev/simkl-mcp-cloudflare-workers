@@ -37,12 +37,12 @@ export const toolsWhitelist: ToolConfig[] = [
     custom: {
       name: 'simkl_get_trending_by_genre',
       schema: "z.object({ type: z.enum(['tv', 'movies', 'anime']), genre: z.string().min(1).max(100), maxResults: z.number().int().min(1).max(100).optional() })",
-      imports: ["import { getTrendingByGenre } from '../src/api/trending.js';"],
+      imports: ["import { getTrendingByGenre } from '../src/api/trending.js';", "import { appData } from '../src/apps/results.js';"],
       handler: `async (args: any) => {
         try {
           const items = await getTrendingByGenre(client, args.type, args.genre, args.maxResults);
           const result = await hooks.present?.('/trending/genre', items, args) ?? items;
-          return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+          return { structuredContent: appData('simkl_get_trending_by_genre', result, args), content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
         } catch (error) {
           return toMcpErrorResult(error);
         }
@@ -72,12 +72,12 @@ export const toolsWhitelist: ToolConfig[] = [
     custom: {
       name: 'simkl_search_by_id',
       schema: "z.object({ simkl: z.number().int().positive().optional(), hulu: z.number().int().positive().optional(), netflix: z.number().int().positive().optional(), mal: z.number().int().positive().optional(), tvdb: z.string().optional(), tmdb: z.number().int().positive().optional(), imdb: z.string().regex(/^tt\\d+$/).optional(), anidb: z.number().int().positive().optional(), crunchyroll: z.string().optional(), anilist: z.number().int().positive().optional(), kitsu: z.number().int().positive().optional(), livechart: z.number().int().positive().optional(), anisearch: z.number().int().positive().optional(), animeplanet: z.string().optional(), anfo: z.string().optional(), ann: z.number().int().positive().optional(), tvcom: z.string().optional(), zap2it: z.string().optional(), traktslug: z.string().optional(), letterboxd: z.string().optional(), boxd: z.string().optional(), mdl: z.string().optional(), type: z.enum(['show', 'tv', 'movie', 'anime']).optional(), title: z.string().optional(), year: z.number().int().optional(), season: z.number().int().positive().optional(), episode: z.number().int().positive().optional() })",
-      imports: ["import { getMediaById } from '../src/api/id-lookup.js';", "import type { RedirectGuard } from '../src/api/id-resolution.js';"],
+      imports: ["import { getMediaById } from '../src/api/id-lookup.js';", "import type { RedirectGuard } from '../src/api/id-resolution.js';", "import { appData } from '../src/apps/results.js';"],
       handler: `async (args: any) => {
         try {
           const detail = await getMediaById(client, args, hooks.redirectGuard);
           const result = await hooks.present?.('/search/id', detail, args) ?? detail;
-          return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+          return { structuredContent: appData('simkl_search_by_id', result, args), content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
         } catch (error) {
           return toMcpErrorResult(error);
         }

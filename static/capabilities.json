@@ -89,12 +89,107 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "media"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "tv",
+                    "movies",
+                    "anime"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "poster": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "overview": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "watched": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "rating": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/discovery/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/discovery/v1.html"
       }
     },
     {
@@ -196,6 +291,11 @@
                 "status": {
                   "type": "string",
                   "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "watched": {
                   "type": "integer",
@@ -372,6 +472,95 @@
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "media"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "tv",
+                    "movies",
+                    "anime"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "poster": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "overview": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "watched": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "rating": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": true,
@@ -1316,6 +1505,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -2225,6 +2420,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -3061,11 +3262,40 @@
         },
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "write"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "rejected",
+              "unconfirmed"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "outcome"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "destructiveHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -3351,6 +3581,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -3858,6 +4094,11 @@
                   "type": "string",
                   "maxLength": 32
                 },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "watched": {
                   "type": "integer",
                   "minimum": 0,
@@ -3971,6 +4212,11 @@
                   "type": "string",
                   "maxLength": 32
                 },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "watched": {
                   "type": "integer",
                   "minimum": 0,
@@ -4083,6 +4329,11 @@
                 "status": {
                   "type": "string",
                   "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "watched": {
                   "type": "integer",
@@ -4198,6 +4449,11 @@
                   "type": "string",
                   "maxLength": 32
                 },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "watched": {
                   "type": "integer",
                   "minimum": 0,
@@ -4241,6 +4497,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -4306,6 +4568,11 @@
                   "type": "string",
                   "maxLength": 32
                 },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "watched": {
                   "type": "integer",
                   "minimum": 0,
@@ -4349,6 +4616,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -4414,6 +4687,11 @@
                   "type": "string",
                   "maxLength": 32
                 },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "watched": {
                   "type": "integer",
                   "minimum": 0,
@@ -4457,6 +4735,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -4514,6 +4798,18 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 10
+                },
+                "votes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "finale": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "watched": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -4541,6 +4837,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -4598,6 +4900,18 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 10
+                },
+                "votes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "finale": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "watched": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -4625,6 +4939,12 @@
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/episodes/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -4660,12 +4980,107 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "media"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "tv",
+                    "movies",
+                    "anime"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "poster": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "overview": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "watched": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "rating": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/discovery/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/discovery/v1.html"
       }
     },
     {
@@ -4703,12 +5118,107 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "media"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "tv",
+                    "movies",
+                    "anime"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "poster": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "overview": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "status": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "watched": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "rating": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/discovery/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/discovery/v1.html"
       }
     },
     {
@@ -4736,12 +5246,95 @@
         },
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "calendar"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "tv",
+                    "anime"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "date": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "season": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "episode": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "episodeTitle": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "rank": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "title",
+                "date"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/calendar/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/calendar/v1.html"
       }
     },
     {
@@ -4769,12 +5362,95 @@
         },
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "calendar"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "tv",
+                    "anime"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "year": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "date": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "season": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "episode": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "episodeTitle": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "rank": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "title",
+                "date"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/calendar/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/calendar/v1.html"
       }
     },
     {
@@ -4885,6 +5561,11 @@
                 "status": {
                   "type": "string",
                   "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "watched": {
                   "type": "integer",
@@ -5044,6 +5725,11 @@
                   "type": "string",
                   "maxLength": 32
                 },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "watched": {
                   "type": "integer",
                   "minimum": 0,
@@ -5197,6 +5883,11 @@
                   "type": "string",
                   "maxLength": 32
                 },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "watched": {
                   "type": "integer",
                   "minimum": 0,
@@ -5264,12 +5955,65 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "stats"
+          },
+          "metrics": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "metrics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/statistics/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/statistics/v1.html"
       }
     },
     {
@@ -5367,6 +6111,11 @@
                 "status": {
                   "type": "string",
                   "maxLength": 32
+                },
+                "rank": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
                 },
                 "watched": {
                   "type": "integer",
@@ -5878,12 +6627,89 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "rewatches"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "rewatchId": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "tv",
+                    "movies",
+                    "anime"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 250
+                },
+                "status": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "watched": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "date": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "id",
+                "rewatchId",
+                "type",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/rewatches/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/rewatches/v1.html"
       }
     },
     {
@@ -6737,12 +7563,153 @@
         },
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "lists"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "mediaType": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "privacy": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "pinned": {
+                  "type": "boolean"
+                },
+                "permission": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "permissions": {
+                  "maxItems": 40,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 32
+                  }
+                },
+                "items": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "tv",
+                          "movies",
+                          "anime"
+                        ]
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 250
+                      },
+                      "year": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "poster": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "overview": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "status": {
+                        "type": "string",
+                        "maxLength": 32
+                      },
+                      "rank": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "watched": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "total": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "rating": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/collections/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/collections/v1.html"
       }
     },
     {
@@ -6791,12 +7758,153 @@
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "lists"
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "mediaType": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "privacy": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "pinned": {
+                  "type": "boolean"
+                },
+                "permission": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "permissions": {
+                  "maxItems": 40,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 32
+                  }
+                },
+                "items": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "tv",
+                          "movies",
+                          "anime"
+                        ]
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 250
+                      },
+                      "year": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "poster": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "overview": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "status": {
+                        "type": "string",
+                        "maxLength": 32
+                      },
+                      "rank": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "watched": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "total": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "rating": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "annotations": {
         "readOnlyHint": true,
         "idempotentHint": true
       },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/collections/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/collections/v1.html"
       }
     },
     {
@@ -8053,8 +9161,61 @@
         "properties": {},
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "stats"
+          },
+          "metrics": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "metrics"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      },
       "execution": {
         "taskSupport": "forbidden"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://simkl/statistics/v1.html"
+        },
+        "ui/resourceUri": "ui://simkl/statistics/v1.html"
       }
     }
   ],
@@ -8077,6 +9238,81 @@
     {
       "name": "Simkl Library",
       "uri": "ui://simkl/library/v1.html",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "resourceDomains": [
+              "https://simkl.in"
+            ],
+            "connectDomains": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Simkl Episodes",
+      "uri": "ui://simkl/episodes/v1.html",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "resourceDomains": [
+              "https://simkl.in"
+            ],
+            "connectDomains": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Simkl Statistics",
+      "uri": "ui://simkl/statistics/v1.html",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "resourceDomains": [
+              "https://simkl.in"
+            ],
+            "connectDomains": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Simkl Calendar",
+      "uri": "ui://simkl/calendar/v1.html",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "resourceDomains": [
+              "https://simkl.in"
+            ],
+            "connectDomains": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Simkl Collections",
+      "uri": "ui://simkl/collections/v1.html",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "resourceDomains": [
+              "https://simkl.in"
+            ],
+            "connectDomains": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Simkl Rewatches",
+      "uri": "ui://simkl/rewatches/v1.html",
       "mimeType": "text/html;profile=mcp-app",
       "_meta": {
         "ui": {

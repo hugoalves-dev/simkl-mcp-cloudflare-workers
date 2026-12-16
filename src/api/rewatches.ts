@@ -126,6 +126,15 @@ export class RewatchService {
     return lines.length ? lines.join('\n') : 'no rewatch sessions matched';
   }
 
+  async listItems(input: { mediaType: RewatchMediaType; status: string }): Promise<unknown[]> {
+    if (!this.readCachedRewatches) throw new Error('Cached rewatch sessions are unavailable');
+    const rows = await this.readCachedRewatches();
+    selectRewatches(rows, input); // Keep the same media type and status validation as the text tool.
+    return rows.filter(row => input.mediaType === 'all' || row.mediaType === input.mediaType)
+      .map(row => JSON.parse(row.itemJson) as Record<string, unknown>)
+      .filter(item => item.status === input.status);
+  }
+
   async stop(input: { body: Record<string, unknown>; allow_rewatch?: boolean }): Promise<any> {
     const useRewatch = input.allow_rewatch === true;
     if (useRewatch) {
