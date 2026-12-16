@@ -143,3 +143,28 @@ test('anime filtering removes identified suggestions without changing the catalo
   expect(hideAnimeSuggestions(response)).toEqual({ title: 'Film', similar: [{ title: 'Other film' }] });
   expect(response.similar).toHaveLength(2);
 });
+
+test('episode ratings retain nullable values only when allowed by spoiler settings', () => {
+  const watched = { season: 1, episode: 1, ratings: { imdb: { rating: 9.2, votes: 42 } } };
+  const unseen = { season: 1, episode: 2, ratings: { imdb: { rating: null, votes: null } } };
+  const settings = { spoilers: { hide_ratings: true } };
+  const progress = { watched_episodes_count: 1, seasons: [{ number: 1, episodes: [{ number: 1, watched_at: '2026-01-01' }] }] };
+  expect(applySpoilerPreferences([watched, unseen], settings, true, progress)).toEqual([watched, { season: 1, episode: 2 }]);
+  expect(applySpoilerPreferences([watched, unseen], {}, true, progress)).toEqual([watched, unseen]);
+});
+
+test('release date preparation never falls back to native coordinates for external numbering or IDs', async () => {
+  const { prepareHistoryDates } = await import('../src/library/history-dates');
+  const settings = { default_watched_date: { tv: 'released' } };
+  const client = { request: async () => [
+    { season: 1, episode: 1, date: '2026-01-01' },
+    { season: 2, episode: 3, tmdb: { season: 1, episode: 1 }, date: '2026-02-01' },
+  ] };
+  const parent = { ids: { simkl: 5 }, use_tmdb_seasons: true };
+  const body = { shows: [{ ...parent, episodes: [{ number: 1 }] }] };
+  expect(await prepareHistoryDates(body, settings, client as any)).toEqual({ shows: [{ ...parent, episodes: [{ number: 1, watched_at: '2026-02-01T00:00:00.000Z' }] }] });
+  await expect(prepareHistoryDates({ shows: [{ ...parent, episodes: [{ number: 2 }] }] }, settings, client as any)).rejects.toThrow('could not be verified');
+  await expect(prepareHistoryDates({ shows: [{ ...parent, episodes: [{ ids: { tmdb: 62086 }, number: 1 }] }] }, settings, client as any)).rejects.toThrow('could not be verified');
+  const explicit = { episodes: [{ ids: { tmdb: 62086 }, watched_at: '2026-01-01T00:00:00Z' }] };
+  expect(await prepareHistoryDates(explicit, settings, client as any)).toEqual(explicit);
+});
