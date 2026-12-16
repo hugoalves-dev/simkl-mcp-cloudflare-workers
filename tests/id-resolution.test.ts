@@ -9,7 +9,13 @@ import { getMediaById } from '../src/api/id-lookup';
 import { SimklClient } from '../src/api/client';
 import { toMcpErrorResult } from '../src/api/errors';
 
-mock.module('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
+mock.module('cloudflare:workers', () => ({
+  DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} },
+  WorkerEntrypoint: class {},
+  RpcTarget: class {},
+  exports: {},
+  env: {},
+}));
 const { SimklIdResolutionGuard } = await import('../src/api/id-resolution-object');
 
 const HOUR = 60 * 60 * 1000;

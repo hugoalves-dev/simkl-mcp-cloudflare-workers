@@ -216,7 +216,9 @@ export const toolsWhitelist: ToolConfig[] = [
       handler: `async (args: any) => {
         try {
           if (!hooks.getWatchlist) throw new Error('Cached watchlist is unavailable');
-          return { content: [{ type: 'text', text: await hooks.getWatchlist(args) }] };
+          const result = await hooks.getWatchlist(args);
+          if (typeof result === 'string') return { content: [{ type: 'text', text: result }] };
+          return { content: [{ type: 'text', text: result.text }], structuredContent: result.structuredContent };
         } catch (error) {
           if (error instanceof LibraryQueryError) return { isError: true, content: [{ type: 'text', text: error.message }] };
           return toMcpErrorResult(error);

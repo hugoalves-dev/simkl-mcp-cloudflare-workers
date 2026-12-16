@@ -7,7 +7,7 @@ const DEFAULT_WATCHLIST_LIMIT = 50;
 
 export class LibraryQueryError extends Error {}
 
-function formatWatchlistItem(item: LibraryItem, type: MediaType, includeMemo: boolean): string {
+export function formatWatchlistItem(item: LibraryItem, type: MediaType, includeMemo: boolean): string {
   const media = (item.show || item.movie || item.anime || {}) as NonNullable<LibraryItem['show']>;
   const ids = media.ids || {};
   const simklId = ids.simkl;
@@ -36,7 +36,9 @@ function formatWatchlistItem(item: LibraryItem, type: MediaType, includeMemo: bo
   return `${title} (${year}) | status: ${item.status || 'unknown'} | progress: ${progress}${next} | rating: ${rating}${memo} | Simkl: <${url}>`;
 }
 
-export function selectWatchlist(items: LibraryItems, args: Record<string, unknown>): string[] {
+export interface WatchlistRow { item: LibraryItem; mediaType: MediaType }
+
+export function watchlistPage(items: LibraryItems, args: Record<string, unknown>) {
   const { type, status, title, memos, limit = DEFAULT_WATCHLIST_LIMIT, offset = 0 } = args;
   if (type !== undefined && !MEDIA_TYPES.includes(type as MediaType)) throw new LibraryQueryError('Invalid watchlist type');
   if (status !== undefined && !statuses.includes(status as string)) throw new LibraryQueryError('Invalid watchlist status');
@@ -61,9 +63,12 @@ export function selectWatchlist(items: LibraryItems, args: Record<string, unknow
       .map(item => ({ item, mediaType }))
   );
 
-  return selected
-    .slice(offset as number, (offset as number) + (limit as number))
-    .map(({ item, mediaType }) => formatWatchlistItem(item, mediaType, memos === 'yes'));
+  const end = (offset as number) + (limit as number);
+  return { rows: selected.slice(offset as number, end), next: end < selected.length ? end : undefined };
+}
+
+export function selectWatchlist(items: LibraryItems, args: Record<string, unknown>): string[] {
+  return watchlistPage(items, args).rows.map(({ item, mediaType }) => formatWatchlistItem(item, mediaType, args.memos === 'yes'));
 }
 
 export function watchlistResourceContents(uri: string, type: string, status: string, items: LibraryItems) {

@@ -1,3 +1,4 @@
+import { appAsset } from './apps/contract';
 import { APP_NAME, APP_VERSION } from './app-info';
 import type { SimklOAuthEnv } from './auth/simkl-oauth';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -27,6 +28,12 @@ export class SimklMCP extends McpAgent<Env, unknown, SimklAuthProps> {
       clientId: this.env?.SIMKL_CLIENT_ID || '',
     });
     const library = createLibraryAdapter(this.env, client, () => this.props);
-    registerCapabilities(this.server, client, library, () => this.props?.simklToken, createRedirectGuard(this.env?.SIMKL_ID_RESOLUTION), () => this.props?.simklScope);
+    registerCapabilities(this.server, client, library, () => this.props?.simklToken, createRedirectGuard(this.env?.SIMKL_ID_RESOLUTION), () => this.props?.simklScope, async view => {
+      const response = await this.env.ASSETS.fetch(new Request(`https://assets.simkl.invalid${appAsset(view)}`));
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) {
+        throw new Error('Simkl App bundle is unavailable');
+      }
+      return response.text();
+    });
   }
 }

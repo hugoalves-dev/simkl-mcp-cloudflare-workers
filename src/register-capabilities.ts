@@ -10,27 +10,48 @@ import { registerCustomListTools } from './tools/custom-lists.js';
 import { registerTools } from '../generated/tools.js';
 import type { LibraryAdapter } from './library/adapter';
 import { toMcpErrorResult } from './api/errors';
-import { LibraryQueryError, selectWatchlist, watchlistResourceContents } from './library/watchlist';
+import { LibraryQueryError, formatWatchlistItem, watchlistPage, watchlistResourceContents } from './library/watchlist';
 import { withRating } from './format/media';
-import { applyAnimeTitleLanguage, applySpoilerPreferences, hideAnimeSuggestions, isAnime, userPreferences } from './library/preferences';
+import { applyAnimeTitleLanguage, applySpoilerPreferences, hasStartedWatching, hideAnimeSuggestions, isAnime, userPreferences } from './library/preferences';
 import { isRecord, type LibraryItems } from './library/types';
 import { prepareHistoryDates } from './library/history-dates';
+import { registerSimklApps } from './apps/server';
+import { libraryData } from './apps/results';
+import type { AppView } from './apps/contract';
+import { SimklAuthRequiredError } from './library/errors';
 import type { RedirectGuard } from './api/id-resolution';
 
 // Both the deployed agent and build-time MCP discovery use this registration path.
-export function registerCapabilities(server: McpServer, client: SimklClient, library: LibraryAdapter, getToken: () => string | undefined, redirectGuard?: RedirectGuard, getScope: () => string | undefined = () => undefined) {
+export function registerCapabilities(server: McpServer, client: SimklClient, library: LibraryAdapter, getToken: () => string | undefined, redirectGuard?: RedirectGuard, getScope: () => string | undefined = () => undefined, loadApp?: (view: AppView) => Promise<string>) {
     const rewatchService = new RewatchService(client, getToken, Date.now,
       (path, options) => library.write(path, options, options.token),
       token => library.getSettings(token),
       token => library.invalidateSettings(token),
       () => library.readRewatches());
     registerTools(server, client, getToken, {
+      apps: true,
       getWatchlist: async args => {
-        const items = await library.read();
         const token = getToken();
-        const hideAnime = token && args.type === undefined && userPreferences(await library.getSettings(token)).hide_anime === true;
-        const lines = selectWatchlist(hideAnime ? { ...items, anime: [] } : items, args);
-        return lines.length ? lines.join('\n') : 'no watchlist items matched';
+        if (!token) throw new SimklAuthRequiredError();
+        const items = await library.read();
+        const settings = await library.getSettings(token);
+        const preferences = userPreferences(settings);
+        const hideAnime = args.type === undefined && preferences.hide_anime === true;
+        const { rows, next } = watchlistPage(hideAnime ? { ...items, anime: [] } : items, args);
+        const hideRatings = isRecord(preferences.spoilers) && preferences.spoilers.hide_ratings === true;
+        const language = isRecord(settings.account) ? settings.account.anime_title_language : undefined;
+        const visible = rows.map(({ item, mediaType }) => ({
+          mediaType,
+          item: {
+            ...item,
+            ...(hideRatings && !hasStartedWatching(item) ? { user_rating: undefined } : {}),
+            ...(mediaType === 'anime' && item.anime ? {
+              anime: applyAnimeTitleLanguage(item.anime, language, true) as typeof item.anime,
+            } : {}),
+          },
+        }));
+        const lines = visible.map(({ item, mediaType }) => formatWatchlistItem(item, mediaType, args.memos === 'yes'));
+        return { text: lines.length ? lines.join('\n') : 'no watchlist items matched', structuredContent: libraryData(visible, next) };
       },
       write: async (path, options) => {
         if (path !== '/sync/history') return library.write(path, options);
@@ -80,6 +101,7 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
     ));
     registerCustomTools(server, library);
     registerResources(server, client, library, getToken);
+    registerSimklApps(server, loadApp);
 }
 
 function findProgress(items: LibraryItems | undefined, title: unknown, type?: string, fallbackId?: unknown) {

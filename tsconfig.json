@@ -23,5 +23,5 @@
     "types": ["@types/node", "@types/bun"]
   },
   "include": ["worker-configuration.d.ts", "src/**/*", "scripts/**/*"],
-  "exclude": ["node_modules/**/*", "!node_modules/@modelcontextprotocol", "dist", ".wrangler", "src/generated"]
+  "exclude": ["node_modules/**/*", "!node_modules/@modelcontextprotocol", "dist", ".wrangler", "src/generated", "src/apps/browser"]
 }

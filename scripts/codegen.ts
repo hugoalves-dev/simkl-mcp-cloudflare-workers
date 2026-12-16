@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { appOutputSchema } from '../src/apps/server';
 import { toolsWhitelist } from '../src/tools-config.js';
 
 const spec = JSON.parse(readFileSync('api/simkl-openapi.json', 'utf-8'));
@@ -373,12 +374,13 @@ function generateHandler(path: string, method: string, params: any[], responseFo
   const request = mutation
     ? `await requestWrite(client, hooks, ${requestPathExpression}, {\n        ${parts.join(',\n        ')}\n      }, getToken())`
     : `await client.requestWithMetadata(${requestPathExpression}, {\n        ${parts.join(',\n        ')},\n        token: getToken()\n      })`;
+  const hasAppOutput = appOutputSchema(toolName) !== undefined;
   const personalized = !mutation && /^\/(search\/:type|(tv|movies|anime)\/(:id|episodes\/|trending\/|best\/|genres\/))/.test(path);
   const handlerPrelude = mutation
     ? `const result = ${request};\n      const responseHeaders = undefined;`
     : toolName === 'simkl_get_watchlist'
       ? `let result: any;\n      let responseHeaders: any;\n      if (hooks.getWatchlist) {\n        result = await hooks.getWatchlist(args);\n      } else {\n        const response = ${request};\n        result = response.data;\n        responseHeaders = response.headers;\n      }`
-      : `const response = ${request};\n      const result = ${personalized ? `await hooks.present?.(${JSON.stringify(path)}, response.data, args) ?? response.data` : "response.data"};\n      const responseHeaders = response.headers;`;
+      : `const response = ${request};\n      const result = ${personalized ? `await hooks.present?.(${JSON.stringify(path)}, response.data, args) ?? response.data` : "response.data"};\n      const responseHeaders = response.headers;${hasAppOutput ? "\n      const pagination = response.pagination;" : ""}`;
 
   // AUTH V2 requires the user token on every non-public route. Fail before the
   // shared response cache or Simkl is reached; public routes keep working anonymously.
@@ -391,7 +393,7 @@ function generateHandler(path: string, method: string, params: any[], responseFo
       ${tokenGuard}${handlerPrelude}
       const formatted = ${formatResponse};
       return {
-        _meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
+        ${hasAppOutput ? `...(hooks.apps ? { structuredContent: appData('${toolName}', result, args${mutation ? '' : ', pagination'}) } : {}),\n        ` : ''}_meta: responseHeaders?.rateLimitRemaining === undefined ? undefined : { simklRateLimitRemaining: responseHeaders.rateLimitRemaining },
         content: Array.isArray(formatted)
           ? formatted.map((text: string) => ({ type: 'text', text }))
           : [{ type: 'text', text: formatted }]
@@ -410,9 +412,10 @@ const customImports = Array.from(new Set(toolsWhitelist.flatMap(config => config
 for (const config of toolsWhitelist) {
   if (config.omitFromGenerated) continue;
   if (config.custom) {
+    const register = appOutputSchema(config.custom.name) ? 'registerGeneratedAppTool' : 'server.registerTool';
     tools.push(`
-    server.registerTool(
-      '${config.custom.name}',
+    ${register}(
+      ${register === 'registerGeneratedAppTool' ? 'server, hooks, ' : ''}'${config.custom.name}',
       { description: '${(config.description || '').replace(/'/g, "\\'")}', inputSchema: ${config.custom.schema}, annotations: { readOnlyHint: true, idempotentHint: true } },
       ${config.custom.handler}
     );`);
@@ -476,9 +479,10 @@ for (const config of toolsWhitelist) {
     configParts.push(annotations);
   }
 
+  const register = appOutputSchema(toolName) ? 'registerGeneratedAppTool' : 'server.registerTool';
   tools.push(`
-    server.registerTool(
-      '${toolName}',
+    ${register}(
+      ${register === 'registerGeneratedAppTool' ? 'server, hooks, ' : ''}'${toolName}',
       { ${configParts.join(', ')} },
       ${handler}
     );`);
@@ -495,6 +499,8 @@ ${toolsWhitelist.some(config => config.requestPath?.helper === 'simklTrendingPat
 import { missingUserTokenResult, toMcpErrorResult } from '../src/api/errors.js';
 import { LibraryQueryError } from '../src/library/watchlist.js';
 import { LibraryWriteInvalidationError } from '../src/library/errors.js';
+import { appData, type libraryData } from '../src/apps/results.js';
+import { registerSimklTool } from '../src/apps/server.js';
 ${customImports.join('\n')}
 
 const formatters: Record<string, (result: any, args: any) => string> = {
@@ -509,12 +515,21 @@ function encodePathValue(value: unknown, name: string) {
 }
 
 export interface LibraryToolHooks {
-  getWatchlist?: (args: Record<string, unknown>) => Promise<string>;
+  apps?: boolean;
+  getWatchlist?: (args: Record<string, unknown>) => Promise<string | { text: string; structuredContent: ReturnType<typeof libraryData> }>;
   afterLibraryWrite?: () => Promise<void>;
   write?: (path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown }) => Promise<unknown>;
   present?: (path: string, response: unknown, args: Record<string, unknown>) => Promise<any>;
   redirectGuard?: RedirectGuard;
 }
+function registerGeneratedAppTool(
+  server: McpServer, hooks: LibraryToolHooks, name: string,
+  config: Parameters<typeof registerSimklTool>[2], handler: Parameters<typeof registerSimklTool>[3],
+) {
+  if (hooks.apps) return registerSimklTool(server, name, config, handler);
+  return server.registerTool(name, config, handler);
+}
+
 async function requestWrite(client: any, hooks: LibraryToolHooks, path: string, options: { method: 'POST'; query?: Record<string, string | number | undefined>; body?: unknown; authorization?: 'bearer' | 'none' }, token: string | undefined) {
   if (hooks.write) return hooks.write(path, options);
   const result = await client.request(path, { ...options, token });
