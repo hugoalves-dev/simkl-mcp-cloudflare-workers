@@ -21,17 +21,25 @@ const utc = z.iso.datetime({ offset: true }).refine(value => Number.isFinite(Dat
   });
 const date = z.union([z.literal('unknown').transform(() => UNKNOWN_WATCHED_AT), utc])
   .describe('ISO 8601 date-time, or "unknown" when the user does not remember (Simkl shows "Very long time ago").');
-const episode = z.strictObject({ number: z.number().int().nonnegative(), watched_at: date });
+const externalEpisodeId = z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d*$/)]);
+const episodeIds = z.strictObject({
+  tmdb: externalEpisodeId.optional(),
+  tvdb: externalEpisodeId.optional(),
+  anidb: externalEpisodeId.optional(),
+}).refine(ids => ids.tmdb !== undefined || ids.tvdb !== undefined || ids.anidb !== undefined, 'Supply a supported episode ID');
+const episode = z.strictObject({ number: z.number().int().nonnegative().optional(), ids: episodeIds.optional(), watched_at: date })
+  .refine(item => item.number !== undefined || item.ids !== undefined, 'Supply an episode number or episode ID');
 const dateFields = { ...target, added_at: date.optional(), watched_at: date.optional(), rewatch_id: id.optional() };
 const movieDate = z.strictObject(dateFields).refine(item => item.added_at || item.watched_at, 'Supply a date to edit');
 const showDate = z.strictObject({
   ...dateFields,
+  use_tmdb_seasons: z.boolean().optional(),
   seasons: z.array(z.strictObject({ number: z.number().int().nonnegative(), episodes: z.array(episode).min(1) })).min(1).optional(),
   episodes: z.array(episode).min(1).optional(),
 });
 const show = showDate.refine(validShowDates, 'Supply a date or episodes. A show-level watched_at requires rewatch_id. Use seasons or episodes.');
 const anime = showDate.extend({ use_tvdb_anime_seasons: z.boolean().optional() })
-  .refine(validShowDates, 'Supply a date or episodes. An anime-level watched_at requires rewatch_id. Use seasons or episodes.');
+  .refine(item => validShowDates(item) && !(item.use_tmdb_seasons && item.use_tvdb_anime_seasons), 'Use at most one external numbering scheme. Supply a date or episodes. An anime-level watched_at requires rewatch_id. Use seasons or episodes.');
 
 function validShowDates(item: z.infer<typeof showDate>) {
   return (!item.watched_at || item.rewatch_id !== undefined) && !(item.episodes && item.seasons)
@@ -104,7 +112,7 @@ export function registerHistoryEditTools(
     }
   }
   server.registerTool('simkl_edit_watch_dates', {
-    description: 'Edit dates on existing Simkl library items in place; never remove and re-add a title to change its dates. Use "unknown" for watched_at or added_at when the user does not remember the date. Use a rewatch_id only after the user chooses an existing session. Simkl saves future dates as now. Rewatch dates must not precede the original watch and must respect the two-day gap; "unknown" is exempt from both.',
+    description: 'Edit dates on existing Simkl library items in place; never remove and re-add a title to change its dates. Use "unknown" for watched_at or added_at when the user does not remember the date. Use a rewatch_id only after the user chooses an existing session. Episodes accept a number or their own TMDB, TVDB or AniDB ID. Set use_tmdb_seasons when the supplied coordinates are from TMDB. Simkl saves future dates as now. Rewatch dates must not precede the original watch and must respect the two-day gap; "unknown" is exempt from both.',
     inputSchema: editWatchDatesInput,
     annotations,
   }, async body => edit('/sync/history/edit-dates', body,
