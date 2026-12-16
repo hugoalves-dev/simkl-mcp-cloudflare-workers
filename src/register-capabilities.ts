@@ -19,6 +19,9 @@ import { registerSimklApps } from './apps/server';
 import { libraryData } from './apps/results';
 import type { AppView } from './apps/contract';
 import { SimklAuthRequiredError } from './library/errors';
+import { registerSimklTool } from './apps/server';
+import { statsData } from './apps/results';
+import { withTvFinaleDescriptions } from './format/episodes';
 import type { RedirectGuard } from './api/id-resolution';
 
 // Both the deployed agent and build-time MCP discovery use this registration path.
@@ -77,16 +80,30 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
           : response;
         const episodes = path.includes('/episodes/');
         const spoilers = preferences.spoilers;
-        const progress = isRecord(spoilers) && Object.values(spoilers).some(value => value === true)
+        const progress = episodes || (isRecord(spoilers) && Object.values(spoilers).some(value => value === true))
           ? await library.readCachedProgress?.(token) : undefined;
         const type = path.startsWith('/anime/') || args.type === 'anime' ? 'anime'
           : path.startsWith('/tv/') || args.type === 'tv' ? 'tv'
           : path.startsWith('/movies/') || args.type === 'movie' || args.type === 'movies' ? 'movies' : undefined;
-        const safe = Array.isArray(items) && !episodes
-          ? items.map(item => applySpoilerPreferences(item, preferences, false, findProgress(progress, item, type)))
-          : applySpoilerPreferences(items, preferences, episodes, findProgress(progress, items, type, args.id));
+        const episodeData = episodes && type === 'tv' ? withTvFinaleDescriptions(items) : items;
+        const safe = Array.isArray(episodeData) && !episodes
+          ? episodeData.map(item => applySpoilerPreferences(item, preferences, false, findProgress(progress, item, type)))
+          : applySpoilerPreferences(episodeData, preferences, episodes, findProgress(progress, episodeData, type, args.id));
         const visible = preferences.hide_anime === true && type !== 'anime' ? hideAnimeSuggestions(safe) : safe;
-        if (episodes) return safe;
+        if (episodes) {
+          const parent = findProgress(progress, { ids: { simkl: args.id } }, type);
+          if (!parent) return safe;
+          const watched = new Set<string>();
+          if (parent && Array.isArray(parent.seasons)) for (const season of parent.seasons) {
+            if (!isRecord(season) || !Array.isArray(season.episodes)) continue;
+            for (const episode of season.episodes) if (isRecord(episode) && episode.watched_at) {
+              watched.add(`${String(season.number)}:${String(episode.number)}`);
+            }
+          }
+          return Array.isArray(safe) ? safe.map(item => isRecord(item) ? {
+            ...item, watched: watched.has(`${String(item.season)}:${String(item.episode)}`),
+          } : item) : safe;
+        }
         const language = isRecord(settings.account) ? settings.account.anime_title_language : undefined;
         return applyAnimeTitleLanguage(visible, language, path.startsWith('/anime/') || args.type === 'anime');
       },
@@ -130,7 +147,8 @@ function registerCustomTools(server: McpServer, library: LibraryAdapter) {
       } catch (error) { return { ...toMcpErrorResult(error) }; }
     });
     // simkl_my_stats - get stats for current user
-    server.registerTool(
+    registerSimklTool(
+      server,
       'simkl_my_stats',
       {
         description: 'Get cached watching statistics for the current authenticated Simkl account. Use for own-account stats; no user ID or /users/settings request is needed.',
@@ -139,7 +157,7 @@ function registerCustomTools(server: McpServer, library: LibraryAdapter) {
       async () => {
         try {
           const stats = await library.getStats();
-          return { content: [{ type: 'text', text: JSON.stringify(stats, null, 2) }] };
+          return { structuredContent: statsData(stats), content: [{ type: 'text', text: JSON.stringify(stats, null, 2) }] };
         } catch (error) { return { ...toMcpErrorResult(error) }; }
       }
     );

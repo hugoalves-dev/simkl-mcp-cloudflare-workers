@@ -68,6 +68,10 @@ export function applySpoilerPreferences(
       }
       if (spoilers.hide_episode_descriptions === true) delete result.description;
       if (spoilers.hide_episode_images === true) delete result.img;
+      if (spoilers.hide_episode_titles === true || spoilers.hide_episode_descriptions === true) {
+        delete result.finale_type;
+        delete result.finale_type_description;
+      }
     }
     for (const [key, child] of Object.entries(result)) {
       if (Array.isArray(child) || isRecord(child)) {

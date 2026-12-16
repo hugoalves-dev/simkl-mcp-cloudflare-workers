@@ -6,7 +6,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { SimklClient } from '../src/api/client';
 import type { LibraryAdapter } from '../src/library/adapter';
-import { appAsset, appUri, episodeResult, libraryTool, mediaResult, searchTool, writeResult, writeTools } from '../src/apps/contract';
+import { APP_VIEWS, appAsset, appUri, episodeResult, libraryTool, mediaResult, searchTool, writeResult, writeTools } from '../src/apps/contract';
 import { registerCapabilities } from '../src/register-capabilities';
 
 const sample = { title: '<em>Example show</em>', ids: { simkl: 42 }, year: 2020, poster: '19/19402710cc7c44dab3' };
@@ -78,11 +78,15 @@ test('standard app descriptors resolve to self-contained, account-independent re
     expect(getUiCapability(host.server.server.getClientCapabilities())?.mimeTypes).toContain(RESOURCE_MIME_TYPE);
     const { tools } = await host.client.listTools();
     const resources = (await host.client.listResources()).resources;
-    for (const [name, view] of [[searchTool, 'discovery'], [libraryTool, 'library']] as const) {
+    const toolForView: Record<typeof APP_VIEWS[number], string> = {
+      discovery: searchTool, library: libraryTool, episodes: 'simkl_get_show_episodes', statistics: 'simkl_my_stats',
+      calendar: 'simkl_get_airing_anime', collections: 'simkl_get_user_custom_lists', rewatches: 'simkl_get_rewatches',
+    };
+    for (const view of APP_VIEWS) {
       const uri = appUri(view);
-      const tool = tools.find(t => t.name === name)!;
+      const tool = tools.find(t => t.name === toolForView[view])!;
       expect(tool._meta?.ui).toEqual({ resourceUri: uri });
-      expect(tool.outputSchema?.properties?.items).toBeDefined();
+      expect(tool.outputSchema?.properties?.kind).toBeDefined();
       expect(resources.find(row => row.uri === uri)?.mimeType).toBe(RESOURCE_MIME_TYPE);
       const { contents: [resource] } = await host.client.readResource({ uri });
       expect(resource?.mimeType).toBe(RESOURCE_MIME_TYPE);

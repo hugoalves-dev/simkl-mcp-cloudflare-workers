@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { CustomListsService, customListErrorResult } from '../api/custom-lists.js';
+import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
+import { appUri, listsResult } from '../apps/contract.js';
+import { customListsData } from '../apps/results.js';
 
 // Enums mirror api/simkl-openapi.json; tests/custom-lists.test.ts fails if they drift.
 export const CUSTOM_LIST_USER_SORTS = ['updated', 'created', 'name', 'likes', 'followers', 'items', 'popularity'] as const;
@@ -84,17 +87,15 @@ function json(value: unknown) {
 }
 
 export function registerCustomListTools(server: McpServer, service: CustomListsService): void {
-  const read = <T>(operation: (args: T) => Promise<unknown>) => async (args: T) => {
-    try { return json(await operation(args)); }
-    catch (error) { return customListErrorResult(error, false); }
-  };
   const write = <T>(operation: (args: T) => Promise<unknown>) => async (args: T) => {
     try { return json(await operation(args)); }
     catch (error) { return customListErrorResult(error, true); }
   };
 
-  server.registerTool('simkl_get_user_custom_lists', {
+  registerAppTool(server, 'simkl_get_user_custom_lists', {
     description: `List a user’s custom lists with pagination. Omit user_id for your own account (includes private/unlisted lists, pinned flags and effective permissions). Use collaborants=true to include collaborative lists. Offer manual additions only for regular lists with full or add and a matching media_type. Use the favorites tools for favorites. ${BETA} ${NO_POLL}`,
+    outputSchema: listsResult,
+    _meta: { ui: { resourceUri: appUri('collections') } },
     inputSchema: {
       user_id: z.number().int().positive().optional().describe('Numeric Simkl user ID. Omit for the authenticated account.'),
       page, limit, direction,
@@ -103,10 +104,15 @@ export function registerCustomListTools(server: McpServer, service: CustomListsS
       collaborants: z.boolean().optional().describe('Include lists the user collaborates on (own account only).'),
     },
     annotations: { readOnlyHint: true, idempotentHint: true },
-  }, read(args => service.listUserLists(args)));
+  }, async (args): Promise<any> => {
+    try { const result = await service.listUserLists(args); return { ...json(result), structuredContent: customListsData(result) }; }
+    catch (error) { return customListErrorResult(error, false); }
+  });
 
-  server.registerTool('simkl_get_custom_list', {
+  registerAppTool(server, 'simkl_get_custom_list', {
     description: `Get one custom list’s details and a page of its titles. A free account receives an upgrade placeholder, reported as an error rather than list data. ${BETA} ${NO_POLL}`,
+    outputSchema: listsResult,
+    _meta: { ui: { resourceUri: appUri('collections') } },
     inputSchema: {
       list_id: listId,
       page, limit, direction,
@@ -114,7 +120,10 @@ export function registerCustomListTools(server: McpServer, service: CustomListsS
       extended: z.boolean().optional().describe('Add an overview to every item.'),
     },
     annotations: { readOnlyHint: true, idempotentHint: true },
-  }, read(args => service.getList(args)));
+  }, async (args): Promise<any> => {
+    try { const result = await service.getList(args); return { ...json(result), structuredContent: customListsData(result) }; }
+    catch (error) { return customListErrorResult(error, false); }
+  });
 
   server.registerTool('simkl_create_custom_list', {
     description: `Create a custom list. name and media_type are required; media_type cannot change later. New lists are public unless privacy is set. Plan limits: 30 lists on PRO, 1,000 on VIP. ${BETA} ${WRITE}`,

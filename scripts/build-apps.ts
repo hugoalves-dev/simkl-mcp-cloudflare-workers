@@ -17,7 +17,9 @@ const css = await Bun.file('src/apps/browser/style.css').text();
 
 for (const view of APP_VIEWS) {
   const library = view === 'library';
-  const title = library ? 'Simkl Library' : 'Simkl Discovery';
+  const labels = { discovery: 'Simkl Discovery', library: 'Simkl Library', episodes: 'Simkl Episodes', statistics: 'Simkl Statistics', calendar: 'Simkl Calendar', collections: 'Simkl Collections', rewatches: 'Simkl Rewatches' };
+  const title = labels[view];
+  const showControls = view === 'discovery' || view === 'library';
   const path = `static${appAsset(view)}`;
   await mkdir(dirname(path), { recursive: true });
   await Bun.write(path, `<!doctype html>
@@ -25,8 +27,8 @@ for (const view of APP_VIEWS) {
 <title>${title}</title><style>${css}</style></head>
 <body data-view="${view}"><main>
 <h1>${title}</h1>
-<fieldset id="controls" aria-label="Filters" disabled>
-${library ? '' : '<label>Browse<select id="mode"><option value="search">Search</option><option value="trending">Trending</option><option value="genre">By genre</option></select></label>'}
+<fieldset id="controls" aria-label="Filters" disabled ${showControls ? '' : 'hidden'}>
+${library ? '' : '<label>Browse<select id="mode"><option value="search">Search</option><option value="trending">Trending</option><option value="trending-genre">Trending by genre</option><option value="genre">By genre</option><option value="best">Best rated</option></select></label>'}
 <label>Media type<select id="type"><option value="">All media</option><option value="tv">TV</option><option value="movies">Movies</option><option value="anime">Anime</option></select></label>
 <label>Title<input id="query" type="search" maxlength="160" ${library ? '' : 'required'}></label>
 <label ${library ? '' : 'hidden'}><span id="filter-label">Status</span><select id="filter">

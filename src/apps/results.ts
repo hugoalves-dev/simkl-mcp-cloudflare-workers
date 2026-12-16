@@ -11,6 +11,8 @@ const listTypes = new Map<string, MediaType>();
 for (const type of ['tv', 'movies', 'anime'] as const) {
   for (const names of [trendingTools, genreTools, detailTools]) listTypes.set(names[type], type);
 }
+listTypes.set('simkl_get_best_shows', 'tv');
+listTypes.set('simkl_get_best_anime', 'anime');
 
 const text = (value: unknown, max: number) => typeof value === 'string' && value.trim() ? value.slice(0, max) : undefined;
 const integer = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) ? value : undefined;
@@ -35,6 +37,7 @@ function mediaItem(raw: unknown, fallbackType?: unknown, fallbackId?: unknown): 
   return [{
     id, title, type: normalizedType, year: integer(raw.year), poster: posterUrl(raw.poster),
     overview: text(raw.overview, 2000), rating: rating(simkl),
+    ...(integer(raw.rank) && integer(raw.rank)! > 0 ? { rank: integer(raw.rank) } : {}),
   }];
 }
 
@@ -43,13 +46,32 @@ function episodeItem(raw: unknown): Episode[] {
   const number = count(raw.episode);
   if (!number) return [];
   const imdb = isRecord(raw.ratings) && isRecord(raw.ratings.imdb) ? raw.ratings.imdb.rating : undefined;
+  const votes = isRecord(raw.ratings) && isRecord(raw.ratings.imdb) ? raw.ratings.imdb.votes : undefined;
   return [{
-    season: count(raw.season) ?? (raw.type === 'special' ? 0 : 1), number, title: text(raw.title, 250),
-    description: text(raw.description, 1000), date: text(raw.date, 40), rating: rating(imdb),
+    season: count(raw.season) ?? (raw.type === 'special' ? 0 : 1), number,
+    ...(text(raw.title, 250) ? { title: text(raw.title, 250) } : {}),
+    ...(text(raw.description, 1000) ? { description: text(raw.description, 1000) } : {}),
+    ...(text(raw.date, 40) ? { date: text(raw.date, 40) } : {}),
+    ...(rating(imdb) === undefined ? {} : { rating: rating(imdb) }),
+    ...(count(votes) === undefined ? {} : { votes: count(votes) }),
+    ...(text(raw.finale_type_description, 80) ? { finale: text(raw.finale_type_description, 80) } : {}),
+    ...(typeof raw.watched === 'boolean' ? { watched: raw.watched } : {}),
   }];
 }
 
 export function appData(tool: string, value: unknown, args: Record<string, unknown>, pagination?: PaginationInfo | null) {
+  if (tool === 'simkl_my_stats' || tool === 'simkl_get_user_stats') return statsData(value);
+  if (tool === 'simkl_get_airing_anime' || tool === 'simkl_get_airing_shows') return calendarData(value, tool.endsWith('_anime') ? 'anime' : 'tv', args.date);
+  if (tool === 'simkl_get_user_custom_lists' || tool === 'simkl_get_custom_list') return customListsData(value, pagination);
+  if (tool === 'simkl_get_rewatches') return rewatchData(value);
+  if (tool === 'simkl_get_trending_by_genre') {
+    const rows = Array.isArray(value) ? value : [];
+    return { kind: 'media' as const, items: rows.slice(0, MAX_MEDIA).flatMap(row => mediaItem(row, args.type)) };
+  }
+  if (tool === 'simkl_search_by_id') {
+    const rows = Array.isArray(value) ? value : [value];
+    return { kind: 'media' as const, items: rows.slice(0, 1).flatMap(row => mediaItem(row, args.type)) };
+  }
   if (tool === episodeTools.tv || tool === episodeTools.anime) {
     const rows = Array.isArray(value) ? value : [];
     return { kind: 'episodes', items: rows.slice(0, MAX_EPISODES).flatMap(episodeItem), truncated: rows.length > MAX_EPISODES };
@@ -63,6 +85,78 @@ export function appData(tool: string, value: unknown, args: Record<string, unkno
   return { kind: 'media', items: rows.slice(0, MAX_MEDIA).flatMap(row => mediaItem(row, type, args.id)), next };
 }
 
+export function statsData(value: unknown) {
+  const metrics: Array<{ label: string; value: string | number | boolean }> = [];
+  const walk = (node: unknown, prefix = '', depth = 0) => {
+    if (depth > 3 || metrics.length >= 100 || !isRecord(node)) return;
+    for (const [key, raw] of Object.entries(node)) {
+      if (metrics.length >= 100) break;
+      const label = [...prefix.split(' / ').filter(Boolean), key.replace(/[_-]+/g, ' ')].join(' / ').slice(0, 120);
+      if (typeof raw === 'number' && Number.isFinite(raw)) metrics.push({ label, value: raw });
+      else if (typeof raw === 'boolean') metrics.push({ label, value: raw });
+      else if (typeof raw === 'string' && raw.length < 120) metrics.push({ label, value: raw });
+      else if (isRecord(raw)) walk(raw, label, depth + 1);
+    }
+  };
+  walk(value);
+  return { kind: 'stats' as const, metrics };
+}
+
+export function calendarData(value: unknown, type: 'tv' | 'anime', date?: unknown) {
+  const rows = Array.isArray(value) ? value : [];
+  return { kind: 'calendar' as const, date: text(date, 40), items: rows.slice(0, MAX_MEDIA).flatMap(raw => {
+    if (!isRecord(raw) || !isRecord(raw.ids)) return [];
+    const id = count(raw.ids.simkl_id ?? raw.ids.simkl);
+    const title = text(raw.title, 250);
+    const episode = isRecord(raw.episode) ? raw.episode : {};
+    if (!id || !title || typeof raw.date !== 'string') return [];
+    const year = integer(raw.year), season = count(episode.season), episodeNo = count(episode.episode);
+    const episodeTitle = text(episode.title, 250);
+    const rank = typeof raw.rank === 'number' && Number.isFinite(raw.rank) ? raw.rank : undefined;
+    return [{ id, type, title, date: raw.date.slice(0, 40), ...(year === undefined ? {} : { year }),
+      ...(season === undefined ? {} : { season }), ...(episodeNo === undefined ? {} : { episode: episodeNo }),
+      ...(episodeTitle ? { episodeTitle } : {}), ...(rank === undefined ? {} : { rank }) }];
+  }) };
+}
+
+export function customListsData(value: unknown, pagination?: PaginationInfo | null) {
+  const detail = isRecord(value) && isRecord(value.list)
+    ? { ...value.list, items: Array.isArray(value.items) ? value.items : value.list.items } : undefined;
+  const rows = Array.isArray(value) ? value : isRecord(value) && Array.isArray(value.lists) ? value.lists
+    : detail ? [detail] : isRecord(value) && (value.id !== undefined || value.list_id !== undefined) ? [value] : [];
+  const rawPagination = isRecord(value) && isRecord(value.pagination) ? value.pagination : undefined;
+  const page = pagination?.page ?? count(rawPagination?.page);
+  const pageCount = pagination?.pageCount ?? count(rawPagination?.total_pages ?? rawPagination?.page_count);
+  const items = rows.slice(0, MAX_MEDIA).flatMap(raw => {
+    if (!isRecord(raw)) return [];
+    const id = count(raw.id ?? raw.list_id); const name = text(raw.name ?? raw.title, 255);
+    if (!id || !name) return [];
+    const mediaRows = Array.isArray(raw.items) ? raw.items : Array.isArray(raw.list) ? raw.list : [];
+    return [{ id, name, mediaType: text(raw.media_type, 32), privacy: text(raw.privacy, 32),
+      pinned: typeof raw.pinned === 'boolean' ? raw.pinned : undefined,
+      permission: text(raw.permission ?? raw.effective_permission, 32),
+      permissions: Array.isArray(raw.permissions) ? raw.permissions.flatMap(permission => typeof permission === 'string' ? [permission.slice(0, 32)] : []).slice(0, 40) : undefined,
+      items: mediaRows.slice(0, MAX_MEDIA).flatMap(item => mediaItem(isRecord(item) ? (item.show ?? item.anime ?? item.movie ?? item) : item)) }];
+  });
+  return { kind: 'lists' as const, items,
+    next: page !== undefined && pageCount !== undefined && page >= 1 && page < pageCount ? page + 1 : undefined };
+}
+
+export function rewatchData(value: unknown) {
+  const rows = Array.isArray(value) ? value : [];
+  const items = rows.slice(0, MAX_MEDIA).flatMap(raw => {
+    if (!isRecord(raw)) return [];
+    const media = raw.movie ?? raw.show ?? raw.anime;
+    if (!isRecord(media) || !isRecord(media.ids)) return [];
+    const id = count(media.ids.simkl); const rewatchId = count(raw.rewatch_id); const title = text(media.title, 250);
+    const type = raw.movie ? 'movies' : raw.anime ? 'anime' : 'tv';
+    if (!id || !rewatchId || !title) return [];
+    return [{ id, rewatchId, title, type, status: text(raw.rewatch_status, 32) ?? text(raw.status, 32),
+      watched: count(raw.watched_episodes_count), total: count(raw.total_episodes_count), date: text(raw.last_watched_at ?? raw.watched_at, 40) }];
+  });
+  return { kind: 'rewatches' as const, items };
+}
+
 function writeData(value: unknown) {
   const hasEntries = (record: unknown) => isRecord(record) && Object.values(record).some(
     field => (Array.isArray(field) && field.length > 0) || (typeof field === 'number' && field > 0),
@@ -70,7 +164,8 @@ function writeData(value: unknown) {
   const rejected = isRecord(value) && hasEntries(value.not_found);
   const applied = isRecord(value) && isRecord(value.added)
     && hasEntries(Object.fromEntries(Object.entries(value.added).filter(([key]) => key !== 'statuses')));
-  return { kind: 'write', outcome: rejected ? 'rejected' : applied ? 'applied' : 'unconfirmed' };
+  const removed = isRecord(value) && hasEntries(value.deleted);
+  return { kind: 'write', outcome: rejected ? 'rejected' : applied || removed ? 'applied' : 'unconfirmed' };
 }
 
 export function libraryData(rows: WatchlistRow[], next?: number) {

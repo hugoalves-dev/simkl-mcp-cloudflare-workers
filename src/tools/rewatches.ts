@@ -3,6 +3,9 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { hasValidMediaIds, RewatchService, type RewatchMediaType, type RewatchWriteMediaType, type RewatchStatus } from '../api/rewatches.js';
 import { toMcpErrorResult } from '../api/errors.js';
 import { SimklApiError } from '../api/client.js';
+import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
+import { appUri, rewatchesResult } from '../apps/contract.js';
+import { rewatchData } from '../apps/results.js';
 
 const mediaType = z.enum(['movies', 'shows', 'anime']);
 const listMediaType = z.enum(['all', 'movies', 'shows', 'anime']);
@@ -134,8 +137,10 @@ export function registerRewatchTools(server: McpServer, service: RewatchService,
     } catch (error) { return rewatchErrorResult(error, true); }
   });
 
-  server.registerTool('simkl_get_rewatches', {
+  registerAppTool(server, 'simkl_get_rewatches', {
     description: 'Read compact rewatch sessions from the per-user activities-gated cache, separate from the canonical watchlist. No incremental sync parameters are accepted.',
+    outputSchema: rewatchesResult,
+    _meta: { ui: { resourceUri: appUri('rewatches') } },
     inputSchema: {
       mediaType: listMediaType,
       status: z.enum(['watching', 'plantowatch', 'hold', 'completed', 'dropped']),
@@ -143,10 +148,13 @@ export function registerRewatchTools(server: McpServer, service: RewatchService,
     annotations: { readOnlyHint: true, idempotentHint: true },
   }, async args => {
     try {
-      return { content: [{ type: 'text' as const, text: await service.list({
+      const input = {
         mediaType: args.mediaType as RewatchMediaType,
         status: args.status,
-      }) }] };
+      };
+      const rows = await service.listItems(input);
+      const text = await service.list(input);
+      return { content: [{ type: 'text' as const, text }], structuredContent: rewatchData(rows) };
     } catch (error) { return rewatchErrorResult(error); }
   });
 

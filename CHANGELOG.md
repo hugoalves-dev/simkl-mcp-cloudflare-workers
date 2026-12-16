@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add standard MCP Apps for Simkl discovery and library browsing, including title and episode details and explicit library actions. Existing tools keep their text responses.
+- Expand standard MCP Apps into episode explorer, statistics dashboard, calendar, custom-list manager and rewatch timeline, while keeping Discovery and Library and preserving text responses for legacy clients.
 
 - Add `simkl_edit_watch_dates` for dates on existing movies, episodes, and rewatch sessions.
 - Accept `"unknown"` as `watched_at`/`added_at` in `simkl_edit_watch_dates`, sent as Simkl's "Very long time ago" placeholder (`1970-01-01T00:00:01Z`); any 1970-01-01/02 UTC instant normalizes to it.
