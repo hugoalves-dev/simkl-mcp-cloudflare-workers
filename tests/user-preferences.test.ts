@@ -170,3 +170,24 @@ test('release date preparation never falls back to native coordinates for extern
   const explicit = { episodes: [{ ids: { tmdb: 62086 }, watched_at: '2026-01-01T00:00:00Z' }] };
   expect(await prepareHistoryDates(explicit, settings, client as any)).toEqual(explicit);
 });
+
+test('batched history rewatch opt-in is gated by account plan before writing', async () => {
+  const { registerCapabilities } = await import('../src/register-capabilities');
+  const handlers = new Map<string, (args: any) => Promise<any>>();
+  const writes: unknown[] = [];
+  let plan = 'free';
+  registerCapabilities({
+    registerTool(name: string, _: unknown, handler: (args: any) => Promise<any>) { handlers.set(name, handler); },
+    registerResource() {},
+  } as any, {} as any, {
+    getSettings: async () => ({ account: { type: plan } }),
+    write: async (path: string, options: unknown) => { writes.push([path, options]); return {}; },
+  } as any, () => 'token');
+  const history = handlers.get('simkl_mark_watched')!;
+  const args = { allow_rewatch: 'yes', movies: [{ ids: { simkl: 1 } }] };
+  expect((await history(args)).isError).toBe(true);
+  expect(writes).toEqual([]);
+  plan = 'pro';
+  expect((await history(args)).isError).not.toBe(true);
+  expect(writes).toHaveLength(1);
+});
