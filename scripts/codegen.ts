@@ -115,6 +115,12 @@ function convertSchemaToZod(inputSchema: any, depth = 0): string {
   if (!inputSchema || depth > 16) return 'z.unknown()';
   const schema = expandSchema(inputSchema);
 
+  // OpenAPI 3.1 allows a union of primitive types, e.g. numeric/string TMDB IDs.
+  if (Array.isArray(schema.type)) {
+    const variants = schema.type.map((type: string) => type === 'null' ? 'z.null()' : convertSchemaToZod({ ...schema, type }, depth + 1));
+    return variants.length === 1 ? variants[0] : `z.union([${variants.join(', ')}])`;
+  }
+
   // handle arrays
   if (schema.type === 'array') {
     const items = schema.items ? convertSchemaToZod(schema.items, depth + 1) : 'z.unknown()';
@@ -146,6 +152,35 @@ function convertSchemaToZod(inputSchema: any, depth = 0): string {
     case 'object': return 'z.object({}).passthrough()';
     default: return 'z.unknown()';
   }
+}
+
+// The upstream generic HistoryRequest still models top-level episodes as open
+// objects and omits the documented alternate numbering flags. Advertise these
+// additive fields without removing any legacy properties or aliases.
+function historyBatchSchema(field: string, schema: any): any {
+  const episode = expandSchema({ $ref: '#/components/schemas/Episode' });
+  const ids = expandSchema(episode.properties.ids);
+  const externalId = { type: ['integer', 'string'] };
+  const episodeSchema = {
+    ...episode,
+    properties: {
+      ...episode.properties,
+      ids: { ...ids, properties: { ...ids.properties, tmdb: externalId, tvdb: externalId, anidb: externalId } },
+    },
+  };
+  if (field === 'episodes') return { ...schema, items: episodeSchema };
+  if (field !== 'shows' && field !== 'anime') return schema;
+  const item = expandSchema(schema.items);
+  const seasons = item.properties.seasons;
+  return { ...schema, items: { ...item, properties: {
+    ...item.properties,
+    seasons: { ...seasons, items: { ...seasons.items, properties: {
+      ...seasons.items.properties, episodes: { type: 'array', items: episodeSchema },
+    } } },
+    episodes: { type: 'array', items: episodeSchema },
+    use_tmdb_seasons: { type: 'boolean' },
+    ...(field === 'anime' ? { use_tvdb_anime_seasons: { type: 'boolean' } } : {}),
+  } } };
 }
 
 function generateParamSchema(path: string, params: any[], omitParams: string[] = [], extraQueryParams: string[] = [], batchArrayFields: string[] = [], legacyEpisodeAlias = false) {
@@ -192,7 +227,8 @@ function generateParamSchema(path: string, params: any[], omitParams: string[] =
       for (const [propName, propSchema] of Object.entries(schema.properties)) {
         const ps = propSchema as any;
         if (batchArrayFields.includes(propName) && ps.type === 'array') {
-          fields.push(`      ${propName}: ${convertSchemaToZod(ps, 1)}.optional()`);
+          const batchSchema = path === '/sync/history' || path === '/sync/history/remove' ? historyBatchSchema(propName, ps) : ps;
+          fields.push(`      ${propName}: ${convertSchemaToZod(batchSchema, 1)}.optional()`);
           flattenedFields[`@batch:${propName}`] = propName;
           hasArrayFields = true;
           continue;
