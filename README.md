@@ -172,6 +172,20 @@ watchlist as part of that call. Reuse known IDs and episode coordinates so the
 update can proceed directly. Report the applied changes, any unmatched items,
 and the status Simkl returned. Verify ambiguous outcomes before retrying.
 
+### Find recently watched titles
+
+Use `simkl_get_watchlist` to find recent watches across statuses in your cached library.
+
+```json
+{"type":"anime","sort_by":"last_watched_at","watched_only":true,"limit":10}
+```
+
+Add `"status":"completed"` to narrow the results to completed titles. The last watch date describes title-level activity and can differ from the date the title was completed. `watched_since` accepts an ISO 8601 date-time with a timezone and includes watches at the cutoff. `watched_only` keeps titles with recorded viewing activity, including unknown-date watches when there is no cutoff.
+
+You can also sort by `added_to_watchlist_at` or `user_rated_at`. Set `sort_order` to `asc` for oldest first or omit it for newest first. Unknown dates sort last in either direction, with ties ordered by media type and Simkl ID. Filters and sorting run before pagination. Omitting `sort_by` preserves the default library order.
+
+Structured items include the three timestamps, with `null` for unavailable dates, and `last_watched` for episodic titles. Simkl's “Very long time ago” placeholder is returned as a null watch timestamp with `last_watched_at_unknown: true`. Compact text displays available dates and labels the placeholder “Very long time ago”. The query uses canonical title-level activity. Separate rewatch sessions and episode-level history are outside its coverage. Sorting and filtering use the existing per-account cache and make no additional Simkl API requests.
+
 ### Edit library dates and memos
 
 Both tools require a Simkl AUTH V2 token with `media:write`. Each accepts a batch under `movies`, `shows` and `anime`. Use each title's canonical Simkl ID where available.

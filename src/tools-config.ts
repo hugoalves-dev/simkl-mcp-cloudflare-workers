@@ -215,10 +215,21 @@ export const toolsWhitelist: ToolConfig[] = [
   {
     path: '/sync/all-items/:type/:status',
     method: 'get',
-    description: 'Search the authenticated user’s cached watchlist. Filters by media type, status, and title, then returns compact matching items with progress, next episode, rating, and a Simkl link. Set memos=yes to include memo text and privacy when available.',
+    description: 'Search the authenticated user’s cached watchlist with watch, added, and rating dates. For recently watched titles, use sort_by=last_watched_at and watched_only=true. Add status=completed for recent watches among completed titles. Uses canonical title-level activity. Rewatch sessions are available through the separate rewatch tools.',
     custom: {
       name: 'simkl_get_watchlist',
-      schema: "z.object({ type: z.enum(['shows', 'movies', 'anime']).optional(), status: z.enum(['watching', 'plantowatch', 'hold', 'completed', 'dropped']).optional(), title: z.string().optional().describe('Case-insensitive title substring.'), memos: z.literal('yes').optional().describe('Include memo text and privacy from the library cache.'), limit: z.number().int().min(1).max(100).optional().describe('Maximum results; defaults to 50.'), offset: z.number().int().min(0).optional().describe('Zero-based number of matching results to skip; defaults to 0.') }).strict()",
+      schema: `z.object({
+        type: z.enum(['shows', 'movies', 'anime']).optional(),
+        status: z.enum(['watching', 'plantowatch', 'hold', 'completed', 'dropped']).optional(),
+        title: z.string().optional().describe('Case-insensitive title substring.'),
+        memos: z.literal('yes').optional().describe('Include memo text and privacy from the library cache.'),
+        sort_by: z.enum(['last_watched_at', 'added_to_watchlist_at', 'user_rated_at']).optional().describe('Sort all matches before pagination. Unknown dates come last. Omit to keep the default library order.'),
+        sort_order: z.enum(['asc', 'desc']).optional().describe('Chronological direction when sort_by is set. Defaults to desc.'),
+        watched_since: z.iso.datetime({ offset: true }).optional().describe('Inclusive cutoff against last_watched_at, with a timezone. Excludes unknown watch dates.'),
+        watched_only: z.boolean().optional().describe('Keep titles with recorded viewing activity, including unknown watch dates when there is no cutoff.'),
+        limit: z.number().int().min(1).max(100).optional().describe('Maximum results. Defaults to 50.'),
+        offset: z.number().int().min(0).optional().describe('Zero-based number of matching results to skip. Defaults to 0.')
+      }).strict()`,
       handler: `async (args: any) => {
         try {
           if (!hooks.getWatchlist) throw new Error('Cached watchlist is unavailable');
