@@ -43,10 +43,6 @@ Interactive Simkl workflows inside ChatGPT.
 
 ![Personalized recommendations](static/screenshots/personalized-recommendations.webp)
 
-### Watchlist tracking
-
-![Successful watchlist update with sample data](static/screenshots/watchlist-tracking-demo.webp)
-
 ### Viewing statistics
 
 ![Viewing statistics](static/screenshots/viewing-statistics.webp)
