@@ -15,11 +15,11 @@ const writes = new Set<string>(Object.values(writeTools));
 const viewTools: Record<AppView, Set<string>> = {
   discovery: new Set([searchTool, ...Object.values(trendingTools), ...Object.values(genreTools), 'simkl_get_trending_by_genre', 'simkl_get_best_shows', 'simkl_get_best_anime']),
   library: new Set([libraryTool]),
-  episodes: new Set([...Object.values(episodeTools), ...Object.values(detailTools), ...Object.values(writeTools), 'simkl_remove_from_history']),
+  episodes: new Set([...Object.values(episodeTools), ...Object.values(detailTools)]),
   statistics: new Set(['simkl_my_stats', 'simkl_get_user_stats']),
   calendar: new Set(['simkl_get_airing_anime', 'simkl_get_airing_shows']),
-  collections: new Set(['simkl_get_user_custom_lists', 'simkl_get_custom_list', 'simkl_create_custom_list', 'simkl_update_custom_list', 'simkl_delete_custom_list', 'simkl_add_custom_list_items', 'simkl_remove_custom_list_items']),
-  rewatches: new Set(['simkl_get_rewatches', 'simkl_start_rewatch', 'simkl_update_rewatch', 'simkl_delete_rewatch']),
+  collections: new Set(['simkl_get_user_custom_lists', 'simkl_get_custom_list']),
+  rewatches: new Set(['simkl_get_rewatches']),
 };
 
 export function appOutputSchema(name: string) {

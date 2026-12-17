@@ -24,7 +24,7 @@ export class SimklInputError extends Error {
   }
 }
 
-export function toMcpErrorResult(error: unknown): McpErrorResult {
+export function toMcpErrorResult(error: unknown, verify: 'watchlist' | 'history' = 'history'): McpErrorResult {
   if (error instanceof SimklAuthRequiredError) return missingUserTokenResult();
   if (error instanceof SimklInputError) {
     return { isError: true, content: [{ type: 'text', text: error.message }] };
@@ -52,7 +52,8 @@ export function toMcpErrorResult(error: unknown): McpErrorResult {
 
   let message: string;
   if (error.writeMayHaveSucceeded) {
-    message = 'The Simkl write may have succeeded despite the upstream failure. Inspect history and rewatch sessions before retrying to avoid duplicate changes.';
+    const target = verify === 'watchlist' ? 'the affected watchlist entries' : 'history and rewatch sessions';
+    message = `The Simkl write may have succeeded despite the upstream failure. Inspect ${target} before retrying to avoid duplicate changes.`;
   } else if (error.statusCode === 400 && upstreamCode === 'write_lock') {
     message = 'Another Simkl write is still running for this user. Writes must be serialized; retry shortly after the lock clears.';
   } else if (error.statusCode === 429 && upstreamCode === 'rate_limit') {

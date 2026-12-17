@@ -1,3 +1,4 @@
+import { formatWatchlistWrite } from './apps/results.js';
 import { formatList, withImdb, withRating } from './format/media.js';
 
 type ResponseFormat =
@@ -106,11 +107,16 @@ export const toolsWhitelist: ToolConfig[] = [
   }},
 
   // sync
-  { path: '/sync/add-to-list', method: 'post', responseFormat: {
-    type: 'simple',
-    template: (_: any, args: any) => `added to watchlist: ${(args.movie || args.show || args.anime)?.title}`
-  }},
-  { path: '/sync/history', method: 'post', batchArrayFields: ['movies', 'shows', 'anime', 'episodes'], legacyEpisodeAlias: true, description: 'Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Prefer season and number. Use an episode-specific ids.tmdb, ids.tvdb or ids.anidb only when coordinates are unknown; never send an IMDb episode ID. Top-level ID-only episodes need no parent title. Set use_tmdb_seasons on a show/anime item for TMDB coordinates. Set allow_rewatch=yes only on explicit user request, never for imports or retries; reuse rewatch_id after starting a session. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.', responseFormat: { 'type': 'json' }},
+  {
+    path: '/sync/add-to-list',
+    method: 'post',
+    description: 'Set watchlist status without recording a watch event. Send body.movies, body.shows, and/or body.anime with a destination to on every item, for example {"body":{"anime":[{"ids":{"simkl":38243},"to":"plantowatch"}]}}. Reuse known Simkl or external IDs and call this directly without a search or library read. Items may have different destinations. Prefer plantowatch, completed, or dropped for movies. Read the returned outcome and reported statuses before confirming. Verify ambiguous outcomes before attempting another write.',
+    responseFormat: {
+      type: 'simple',
+      template: (result, args) => formatWatchlistWrite(result, args.body),
+    },
+  },
+  { path: '/sync/history', method: 'post', batchArrayFields: ['movies', 'shows', 'anime', 'episodes'], legacyEpisodeAlias: true, description: 'Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. Reuse known IDs without preflight search or watchlist reads. Check the returned counts, not_found entries, and added.statuses before confirming; verify ambiguous writes before retrying. The legacy single episode argument remains supported. Prefer season and number. Use an episode-specific ids.tmdb, ids.tvdb or ids.anidb only when coordinates are unknown; never send an IMDb episode ID. Top-level ID-only episodes need no parent title. Set use_tmdb_seasons on a show/anime item for TMDB coordinates. Set allow_rewatch=yes only on explicit user request, never for imports or retries; reuse rewatch_id after starting a session. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.', responseFormat: { 'type': 'json' }},
   { path: '/sync/history/remove', method: 'post', batchArrayFields: ['movies', 'shows', 'anime', 'episodes'], legacyEpisodeAlias: true, description: 'Remove canonical watch history or library entries using movies[], shows[], anime[], and/or episodes[]. Prefer season and number; use TMDB, TVDB or AniDB episode IDs only when coordinates are unknown. Set use_tmdb_seasons for TMDB coordinates. This can remove the original watch and watchlist entry. To delete only a rewatch session while preserving canonical history, use simkl_delete_rewatch with its required rewatch_id.', responseFormat: { 'type': 'json' }},
   { path: '/sync/ratings', method: 'post', responseFormat: { 'type': 'json' }},
   { path: '/sync/ratings/remove', method: 'post', responseFormat: { 'type': 'json' }},
