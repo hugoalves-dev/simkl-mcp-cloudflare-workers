@@ -65,7 +65,8 @@ test('watchlist hook returns compact cached text without raw API call', async ()
 });
 for (const name of ['simkl_start_watching', 'simkl_pause_watching', 'simkl_add_to_watchlist', 'simkl_mark_watched', 'simkl_remove_from_history', 'simkl_add_rating', 'simkl_remove_rating']) test(name+' awaits successful invalidation', async () => {
   const order: string[] = []; const callbacks = tools({ async request() { order.push('write'); return {}; } }, { async afterLibraryWrite() { order.push('invalidate'); } });
-  await callbacks.get(name)!({}); expect(order).toEqual(['write', 'invalidate']);
+  const args = name === 'simkl_add_to_watchlist' ? { body: { anime: [{ ids: { simkl: 42 }, to: 'plantowatch' }] } } : {};
+  await callbacks.get(name)!(args); expect(order).toEqual(['write', 'invalidate']);
 });
 test('failed writes do not invalidate', async () => {
   let invalidations = 0; const callbacks = tools({ async request() { throw new Error('upstream failed'); } }, { async afterLibraryWrite() { invalidations++; } });

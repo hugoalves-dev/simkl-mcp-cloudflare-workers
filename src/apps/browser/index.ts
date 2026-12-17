@@ -78,10 +78,14 @@ async function run(message: string, action: () => Promise<void>, retry?: () => v
 
 class ToolError extends Error {}
 
-async function call(request: ToolCall) {
+async function callResult(request: ToolCall) {
   const result = await app.callServerTool(request);
   if (result.isError) throw new ToolError(responseError(result));
-  return result.structuredContent;
+  return result;
+}
+
+async function call(request: ToolCall) {
+  return (await callResult(request)).structuredContent;
 }
 
 function updateContext(context: McpUiHostContext) {
@@ -667,9 +671,27 @@ function thumbnail(url: string) {
   return img;
 }
 
-function showStructured(raw: unknown, request: ToolCall, append = false) {
+const writeMessages = {
+  applied: 'Change saved to Simkl.',
+  rejected: 'Simkl could not match one or more requested items.',
+  unconfirmed: 'Simkl did not confirm the change. Check your library before retrying.',
+};
+
+function writeMessage(request: ToolCall, outcome: keyof typeof writeMessages, result?: CallToolResult) {
+  if (request.name === writeTools.add) {
+    const message = result?.content.find(part => part.type === 'text');
+    if (message?.type === 'text') return message.text.slice(0, 600);
+  }
+  return writeMessages[outcome];
+}
+
+function showStructured(raw: unknown, request: ToolCall, append = false, result?: CallToolResult) {
   const data = raw as Record<string, unknown> | undefined;
   if (!data || typeof data !== 'object' || typeof data.kind !== 'string') throw new ToolError('Simkl returned an unexpected result.');
+  if (data.kind === 'write') {
+    say(writeMessage(request, writeResult.parse(data).outcome, result));
+    return;
+  }
   activeCall = request;
   entries = [];
 
@@ -823,7 +845,9 @@ function renderDetail(item: Media) {
   const entry = { ids: { simkl: item.id } };
   if (!library) {
     const statusSelect = element('select'); statusSelect.setAttribute('aria-label', 'Watchlist status');
-    addOptions(statusSelect, [['watching','Watching'],['plantowatch','Plan to watch'],['hold','On hold'],['completed','Completed'],['dropped','Dropped']]);
+    addOptions(statusSelect, item.type === 'movies'
+      ? [['plantowatch','Plan to watch'],['completed','Completed'],['dropped','Dropped']]
+      : [['watching','Watching'],['plantowatch','Plan to watch'],['hold','On hold'],['completed','Completed'],['dropped','Dropped']]);
     actions.append(statusSelect, button('Save watchlist status', () => void submitWrite({
       name: writeTools.add, arguments: { body: { [key]: [{ ...entry, to: statusSelect.value }] } },
     })));
@@ -972,32 +996,29 @@ async function submitWrite(request: ToolCall) {
   }
   await run('Saving to Simkl…', async () => {
     submitted.add(key);
-    const { outcome } = writeResult.parse(await call(request));
-    if (outcome === 'rejected') {
-      submitted.delete(key);
-      say('Simkl could not find the selected title or episode.');
-    } else if (outcome === 'applied') {
-      say('Change saved to Simkl.');
-      const args = request.arguments;
-      const payload = args.body && typeof args.body === 'object' ? args.body as Record<string, unknown> : args;
-      const bucket = ['movies', 'shows', 'anime'].find(key => Array.isArray(payload[key]));
-      const first = bucket && Array.isArray(payload[bucket]) ? payload[bucket][0] as Record<string, unknown> : undefined;
-      const ids = first?.ids as Record<string, unknown> | undefined;
-      const id = Number(ids?.simkl);
-      if (bucket && Number.isSafeInteger(id) && id > 0) {
-        try {
-          const refreshed = mediaResult.parse(await call({ name: libraryTool, arguments: { type: bucket, limit: 100 } }));
-          const current = refreshed.items.find(item => item.id === id);
-          if (current) {
-            entries = entries.map(item => item.id === id ? { ...item, ...current } : item);
-            if (activeDetail?.id === id) renderDetail({ ...activeDetail, ...current });
-            else if (library) renderCards();
-            say('Change saved and library state refreshed.');
-          } else say('Change saved. This title is no longer in the current library view.');
-        } catch { say('Change saved. Refresh the library to confirm the updated state.'); }
-      }
-    } else {
-      say('Simkl did not confirm the change. Check your library before retrying.');
+    const result = await callResult(request);
+    const { outcome } = writeResult.parse(result.structuredContent);
+    const message = writeMessage(request, outcome, result);
+    say(message);
+    // Keep the submission recorded because a rejected batch may still have applied some items.
+    if (outcome !== 'applied') return;
+    const args = request.arguments;
+    const payload = args.body && typeof args.body === 'object' ? args.body as Record<string, unknown> : args;
+    const bucket = ['movies', 'shows', 'anime'].find(key => Array.isArray(payload[key]));
+    const first = bucket && Array.isArray(payload[bucket]) ? payload[bucket][0] as Record<string, unknown> : undefined;
+    const ids = first?.ids as Record<string, unknown> | undefined;
+    const id = Number(ids?.simkl);
+    if (bucket && Number.isSafeInteger(id) && id > 0) {
+      try {
+        const refreshed = mediaResult.parse(await call({ name: libraryTool, arguments: { type: bucket, limit: 100 } }));
+        const current = refreshed.items.find(item => item.id === id);
+        if (current) {
+          entries = entries.map(item => item.id === id ? { ...item, ...current } : item);
+          if (activeDetail?.id === id) renderDetail({ ...activeDetail, ...current });
+          else if (library) renderCards();
+          say(`${message} Library state refreshed.`);
+        } else say(`${message} This title is outside the current library view.`);
+      } catch { say(`${message} Refresh the library to see the updated state.`); }
     }
   });
 }
@@ -1056,7 +1077,7 @@ app.ontoolresult = result => {
   if (result.isError) return showError(responseError(result));
   try {
     const output = result.structuredContent;
-    if (output && typeof output === 'object' && 'kind' in output && (output as {kind?:unknown}).kind !== 'media') showStructured(output, request);
+    if (output && typeof output === 'object' && 'kind' in output && (output as {kind?:unknown}).kind !== 'media') showStructured(output, request, false, result);
     else showResults(output, request);
   }
   catch { showError('Simkl returned an unexpected result.'); }

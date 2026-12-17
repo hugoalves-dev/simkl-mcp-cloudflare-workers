@@ -157,6 +157,21 @@ Calendar airing tools (`simkl_get_airing_shows` and `simkl_get_airing_anime`) ac
 
 Under AUTH V2, search, best, live genre, user stats, Custom Lists and all writes need the user's access token; without one these tools fail locally with a clear message and send nothing. Title details, episode lists, `/redirect` ID lookups and `data.simkl.in` files (trending, calendar) stay public and never send a token.
 
+### Change watchlist status or record history
+
+For a status-only change, call `simkl_add_to_watchlist` once with the known Simkl
+or external ID. Put `to` on each item under `body.movies`, `body.shows`, or
+`body.anime`. An anime status update can use these arguments.
+
+```json
+{"body":{"anime":[{"ids":{"simkl":38243},"to":"plantowatch"}]}}
+```
+
+Use `simkl_mark_watched` to record a watch event. Simkl also updates the
+watchlist as part of that call. Reuse known IDs and episode coordinates so the
+update can proceed directly. Report the applied changes, any unmatched items,
+and the status Simkl returned. Verify ambiguous outcomes before retrying.
+
 ### Edit library dates and memos
 
 Both tools require a Simkl AUTH V2 token with `media:write`. Each accepts a batch under `movies`, `shows` and `anime`. Use each title's canonical Simkl ID where available.

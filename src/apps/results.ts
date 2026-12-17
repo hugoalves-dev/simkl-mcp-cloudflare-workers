@@ -76,7 +76,7 @@ export function appData(tool: string, value: unknown, args: Record<string, unkno
     const rows = Array.isArray(value) ? value : [];
     return { kind: 'episodes', items: rows.slice(0, MAX_EPISODES).flatMap(episodeItem), truncated: rows.length > MAX_EPISODES };
   }
-  if (tool === writeTools.add || tool === writeTools.watched || tool === writeTools.rate) return writeData(value);
+  if (Object.values<string>(writeTools).includes(tool)) return writeData(value);
   const type = tool === searchTool ? args.type : listTypes.get(tool);
   if (!type) return undefined;
   const rows = Array.isArray(value) ? value : [value];
@@ -189,6 +189,38 @@ function writeData(value: unknown) {
     && hasEntries(Object.fromEntries(Object.entries(value.added).filter(([key]) => key !== 'statuses')));
   const removed = isRecord(value) && hasEntries(value.deleted);
   return { kind: 'write', outcome: rejected ? 'rejected' : applied || removed ? 'applied' : 'unconfirmed' };
+}
+
+export function formatWatchlistWrite(value: unknown, body: unknown) {
+  const buckets = ['movies', 'shows', 'anime'];
+  const rows = (group: unknown, bucket: string): unknown[] => {
+    if (!isRecord(group)) return [];
+    const items = group[bucket];
+    return Array.isArray(items) ? items : [];
+  };
+  const requested = buckets.reduce((total, bucket) => total + rows(body, bucket).length, 0);
+  const added = isRecord(value) ? value.added : undefined;
+  const notFound = isRecord(value) ? value.not_found : undefined;
+  const saved = buckets.flatMap(bucket => rows(added, bucket).map(item => {
+    if (!isRecord(item)) return undefined;
+    // Simkl can echo the movie's requested "watching" even though it stores "completed".
+    return bucket === 'movies' && item.to === 'watching' ? 'completed' : text(item.to, 32);
+  }));
+  const rejected = buckets.reduce((total, bucket) => total + rows(notFound, bucket).length, 0);
+  const unconfirmed = Math.max(0, requested - saved.length - rejected);
+  const statuses = new Map<string, number>();
+  for (const status of saved) {
+    if (status) statuses.set(status, (statuses.get(status) ?? 0) + 1);
+  }
+  const destinations = [...statuses].map(([status, total]) => `${total} ${status}`);
+  const messages = [];
+  if (saved.length) {
+    const changes = saved.length === 1 ? 'change' : 'changes';
+    messages.push(`Saved ${saved.length} watchlist ${changes}${destinations.length ? ` (resulting statuses: ${destinations.join(', ')})` : ''}.`);
+  }
+  if (rejected) messages.push(`Simkl could not match ${rejected} ${rejected === 1 ? 'item' : 'items'}.`);
+  if (unconfirmed || !messages.length) messages.push('Simkl did not confirm all requested changes. Check your library before retrying.');
+  return messages.join(' ');
 }
 
 export function libraryData(rows: WatchlistRow[], next?: number) {

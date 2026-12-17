@@ -1036,23 +1036,13 @@
     },
     {
       "name": "simkl_add_to_watchlist",
-      "description": "Add to Watchlist",
+      "description": "Set watchlist status without recording a watch event. Send body.movies, body.shows, and/or body.anime with a destination to on every item, for example {\"body\":{\"anime\":[{\"ids\":{\"simkl\":38243},\"to\":\"plantowatch\"}]}}. Reuse known Simkl or external IDs and call this directly without a search or library read. Items may have different destinations. Prefer plantowatch, completed, or dropped for movies. Read the returned outcome and reported statuses before confirming. Verify ambiguous outcomes before attempting another write.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "body": {
             "type": "object",
             "properties": {
-              "to": {
-                "type": "string",
-                "enum": [
-                  "watching",
-                  "plantowatch",
-                  "hold",
-                  "completed",
-                  "dropped"
-                ]
-              },
               "movies": {
                 "type": "array",
                 "items": {
@@ -1124,8 +1114,21 @@
                         }
                       },
                       "additionalProperties": {}
+                    },
+                    "to": {
+                      "type": "string",
+                      "enum": [
+                        "watching",
+                        "plantowatch",
+                        "hold",
+                        "completed",
+                        "dropped"
+                      ]
                     }
                   },
+                  "required": [
+                    "to"
+                  ],
                   "additionalProperties": {}
                 }
               },
@@ -1295,8 +1298,21 @@
                         },
                         "additionalProperties": {}
                       }
+                    },
+                    "to": {
+                      "type": "string",
+                      "enum": [
+                        "watching",
+                        "plantowatch",
+                        "hold",
+                        "completed",
+                        "dropped"
+                      ]
                     }
                   },
+                  "required": [
+                    "to"
+                  ],
                   "additionalProperties": {}
                 }
               },
@@ -1466,13 +1482,26 @@
                         },
                         "additionalProperties": {}
                       }
+                    },
+                    "to": {
+                      "type": "string",
+                      "enum": [
+                        "watching",
+                        "plantowatch",
+                        "hold",
+                        "completed",
+                        "dropped"
+                      ]
                     }
                   },
+                  "required": [
+                    "to"
+                  ],
                   "additionalProperties": {}
                 }
               }
             },
-            "additionalProperties": {}
+            "additionalProperties": false
           }
         },
         "required": [
@@ -1505,17 +1534,11 @@
       },
       "execution": {
         "taskSupport": "forbidden"
-      },
-      "_meta": {
-        "ui": {
-          "resourceUri": "ui://simkl/episodes/v1.html"
-        },
-        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
       "name": "simkl_mark_watched",
-      "description": "Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. The legacy single episode argument remains supported. Prefer season and number. Use an episode-specific ids.tmdb, ids.tvdb or ids.anidb only when coordinates are unknown; never send an IMDb episode ID. Top-level ID-only episodes need no parent title. Set use_tmdb_seasons on a show/anime item for TMDB coordinates. Set allow_rewatch=yes only on explicit user request, never for imports or retries; reuse rewatch_id after starting a session. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.",
+      "description": "Add one or more items to history in a single request using movies[], shows[], anime[], and/or episodes[]. Reuse known IDs without preflight search or watchlist reads. Check the returned counts, not_found entries, and added.statuses before confirming; verify ambiguous writes before retrying. The legacy single episode argument remains supported. Prefer season and number. Use an episode-specific ids.tmdb, ids.tvdb or ids.anidb only when coordinates are unknown; never send an IMDb episode ID. Top-level ID-only episodes need no parent title. Set use_tmdb_seasons on a show/anime item for TMDB coordinates. Set allow_rewatch=yes only on explicit user request, never for imports or retries; reuse rewatch_id after starting a session. Preserve an explicitly chosen watched_at. If Simkl asks for a date, ask the user. With the release-date preference, the server looks up movie release dates and air dates for specified episodes. Use shows or anime with parent title IDs when a legacy episode cannot be classified.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2420,12 +2443,6 @@
       },
       "execution": {
         "taskSupport": "forbidden"
-      },
-      "_meta": {
-        "ui": {
-          "resourceUri": "ui://simkl/episodes/v1.html"
-        },
-        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -3290,12 +3307,6 @@
       },
       "execution": {
         "taskSupport": "forbidden"
-      },
-      "_meta": {
-        "ui": {
-          "resourceUri": "ui://simkl/episodes/v1.html"
-        },
-        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {
@@ -3581,12 +3592,6 @@
       },
       "execution": {
         "taskSupport": "forbidden"
-      },
-      "_meta": {
-        "ui": {
-          "resourceUri": "ui://simkl/episodes/v1.html"
-        },
-        "ui/resourceUri": "ui://simkl/episodes/v1.html"
       }
     },
     {

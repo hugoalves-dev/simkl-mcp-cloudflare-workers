@@ -8,12 +8,12 @@ const host = await build({
   stdin: {
     contents: `
 import {AppBridge,PostMessageTransport} from '@modelcontextprotocol/ext-apps/app-bridge';
-window.mount=async ({html,initial,name,args,theme})=>{
+window.mount=async ({html,initial,name,args,theme,initialResult})=>{
  const frame=document.querySelector('iframe');
  const bridge=new AppBridge(null,{name:'Test host',version:'1.0.0'},{serverTools:{}},{hostContext:{theme,locale:'en-US',timeZone:'America/Sao_Paulo',toolInfo:{id:1,tool:{name,inputSchema:{type:'object'}}}}});
  bridge.oninitialized=async()=>{
  await bridge.sendToolInput({arguments:args});
- await bridge.sendToolResult({content:[],structuredContent:initial});
+ await bridge.sendToolResult(initialResult ?? {content:[],structuredContent:initial});
  };
  bridge.oncalltool=window.respond;
  await bridge.connect(new PostMessageTransport(frame.contentWindow,frame.contentWindow));
@@ -72,6 +72,59 @@ const views = [
   ],
 ];
 try {
+  if (!process.env.BASELINE) {
+    const writeName = 'simkl_add_to_watchlist';
+    const args = { body: { anime: [{ ids: { simkl: entry.id }, to: 'plantowatch' }] } };
+    const html = await readFile('static/mcp-apps/discovery/v1.txt', 'utf8');
+    const applied = {
+      content: [{ type: 'text', text: 'Saved 1 watchlist change (resulting status: plantowatch).' }],
+      structuredContent: { kind: 'write', outcome: 'applied' },
+    };
+    const calls = [];
+    async function mount(options) {
+      const page = await browser.newPage();
+      await page.setContent('<iframe sandbox="allow-scripts allow-forms"></iframe>');
+      await page.exposeFunction('respond', (request) => {
+        calls.push(request);
+        if (request.name === writeName) return applied;
+        if (request.name === 'simkl_get_watchlist') {
+          return { content: [], structuredContent: { kind: 'media', items: [{ ...entry, status: 'plantowatch' }] } };
+        }
+        return { content: [], structuredContent: { kind: 'media', items: [entry] } };
+      });
+      await page.addScriptTag({ content: host.outputFiles[0].text });
+      await page.evaluate((opts) => window.mount(opts), { html, theme: 'light', ...options });
+      return { page, frame: page.frames()[1] };
+    }
+
+    for (const [initialResult, message] of [
+      [applied, 'resulting status: plantowatch'],
+      [{ content: [], structuredContent: { kind: 'write', outcome: 'rejected' } }, 'could not match'],
+      [{ content: [], structuredContent: { kind: 'write', outcome: 'unconfirmed' } }, 'did not confirm'],
+      [{ content: [{ type: 'text', text: 'Write failed' }], isError: true }, 'Write failed'],
+    ]) {
+      const { page, frame } = await mount({ name: writeName, args, initialResult });
+      await frame.getByText(new RegExp(message)).waitFor();
+      assert.equal(await frame.getByText('Episode explorer').count(), 0);
+      assert.equal(await frame.getByText('Retry', { exact: true }).count(), 0);
+      assert.deepEqual(calls, []);
+      await page.close();
+    }
+
+    const { page, frame } = await mount({
+      name: 'simkl_search_by_text',
+      args: { type: 'anime', q: entry.title },
+      initial: { kind: 'media', items: [entry] },
+    });
+    await frame.getByText(entry.title, { exact: true }).click();
+    await frame.getByLabel('Watchlist status').selectOption('plantowatch');
+    await frame.getByRole('button', { name: 'Save watchlist status' }).click();
+    await frame.getByText(/Library state refreshed/).waitFor();
+    assert.deepEqual(calls.filter(call => call.name === writeName).map(call => call.arguments), [args]);
+    assert.equal(calls.at(-1).name, 'simkl_get_watchlist');
+    assert.equal(await page.locator('iframe').count(), 1);
+    await page.close();
+  }
   for (const width of [360, 320, 400, 640, 960])
     for (const [view, name, initial] of views) {
       const page = await browser.newPage({ viewport: { width, height: 920 } });

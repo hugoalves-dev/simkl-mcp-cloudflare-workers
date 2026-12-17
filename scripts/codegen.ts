@@ -184,6 +184,32 @@ function historyBatchSchema(field: string, schema: any): any {
   } } };
 }
 
+// The upstream operation documents per-item destinations, while its shared
+// request component still declares the obsolete top-level field.
+function watchlistBodySchema(inputSchema: any) {
+  const { movies, shows, anime } = expandSchema(inputSchema).properties;
+  const array = (schema: any) => {
+    const item = expandSchema(schema.items);
+    return convertSchemaToZod({
+      ...schema,
+      items: {
+        ...item,
+        properties: {
+          ...item.properties,
+          to: { $ref: '#/components/schemas/WatchlistStatus' },
+        },
+        required: [...(item.required ?? []), 'to'],
+      },
+    });
+  };
+  return `z.strictObject({
+        movies: ${array(movies)}.optional(),
+        shows: ${array(shows)}.optional(),
+        anime: ${array(anime)}.optional(),
+      }).refine(body => body.movies?.length || body.shows?.length || body.anime?.length,
+        'Provide at least one movie, show, or anime item.')`;
+}
+
 function generateParamSchema(path: string, params: any[], omitParams: string[] = [], extraQueryParams: string[] = [], batchArrayFields: string[] = [], legacyEpisodeAlias = false) {
   const fields: string[] = [];
   const pathParams = extractPathParams(path);
@@ -223,6 +249,10 @@ function generateParamSchema(path: string, params: any[], omitParams: string[] =
     const schema = param.schema || {};
 
     // flatten array fields in body
+    if (param.in === 'body' && path === '/sync/add-to-list') {
+      fields.push(`      body: ${watchlistBodySchema(schema)}`);
+      continue;
+    }
     if (param.in === 'body' && schema.type === 'object' && schema.properties) {
       let hasArrayFields = false;
       for (const [propName, propSchema] of Object.entries(schema.properties)) {
@@ -400,7 +430,7 @@ function generateHandler(path: string, method: string, params: any[], responseFo
       };
     } catch (error) {
       ${mutation ? "if (error instanceof LibraryWriteInvalidationError) return { isError: true, content: [{ type: 'text', text: error.message }] };\n      " : ''}if (error instanceof LibraryQueryError) return { isError: true, content: [{ type: 'text', text: error.message }] };
-      return toMcpErrorResult(error);
+      return toMcpErrorResult(error${path === '/sync/add-to-list' ? ", 'watchlist'" : ''});
     }
     }`;
 }
@@ -499,7 +529,7 @@ ${toolsWhitelist.some(config => config.requestPath?.helper === 'simklTrendingPat
 import { missingUserTokenResult, toMcpErrorResult } from '../src/api/errors.js';
 import { LibraryQueryError } from '../src/library/watchlist.js';
 import { LibraryWriteInvalidationError } from '../src/library/errors.js';
-import { appData, type libraryData } from '../src/apps/results.js';
+import { appData, formatWatchlistWrite, type libraryData } from '../src/apps/results.js';
 import { registerSimklTool } from '../src/apps/server.js';
 ${customImports.join('\n')}
 
