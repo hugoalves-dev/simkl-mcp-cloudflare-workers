@@ -1,7 +1,7 @@
 import { normalizeSimklId } from '../library/identity';
 import type { PaginationInfo } from '../api/client';
 import { isRecord } from '../library/types';
-import type { WatchlistRow } from '../library/watchlist';
+import { watchlistActivity, type WatchlistRow } from '../library/watchlist';
 import {
   ARTWORK_ORIGIN, MAX_EPISODES, MAX_MEDIA, detailTools, episodeTools, genreTools, searchTool,
   trendingTools, writeTools, type Episode, type Media, type MediaType,
@@ -229,6 +229,7 @@ export function libraryData(rows: WatchlistRow[], next?: number) {
       .map(row => ({
         ...row, status: text(item.status, 32), watched: count(item.watched_episodes_count),
         total: count(item.total_episodes_count), rating: rating(item.user_rating),
+        ...watchlistActivity(item, mediaType),
       })),
   );
   return { kind: 'media', items, next };

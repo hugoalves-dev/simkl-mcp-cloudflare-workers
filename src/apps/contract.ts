@@ -67,6 +67,15 @@ export const mediaResult = z.object({
   items: z.array(media).max(MAX_MEDIA),
   next: z.number().int().nonnegative().optional(),
 });
+const activityDate = z.iso.datetime({ offset: true }).nullable().optional();
+const libraryMedia = media.extend({
+  last_watched_at: activityDate,
+  last_watched_at_unknown: z.literal(true).optional(),
+  added_to_watchlist_at: activityDate,
+  user_rated_at: activityDate,
+  last_watched: z.string().regex(/^S\d+E\d+$/i).nullable().optional(),
+});
+export const libraryResult = mediaResult.extend({ items: z.array(libraryMedia).max(MAX_MEDIA) });
 export const episodeResult = z.object({
   kind: z.literal('episodes'),
   items: z.array(episode).max(MAX_EPISODES),

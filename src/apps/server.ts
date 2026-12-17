@@ -4,7 +4,7 @@ import type { ToolConfig } from '@modelcontextprotocol/ext-apps/server';
 import type { McpServer, ToolCallback } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   APP_VIEWS, ARTWORK_ORIGIN, appUri, detailTools, episodeResult, episodeTools,
-  genreTools, libraryTool, mediaResult, searchTool, trendingTools, writeResult, writeTools,
+  genreTools, libraryResult, libraryTool, mediaResult, searchTool, trendingTools, writeResult, writeTools,
   statsResult, calendarResult, listsResult, rewatchesResult, type AppView,
 } from './contract';
 
@@ -29,7 +29,8 @@ export function appOutputSchema(name: string) {
   if (name === 'simkl_get_airing_anime' || name === 'simkl_get_airing_shows') return calendarResult;
   if (name === 'simkl_get_user_custom_lists' || name === 'simkl_get_custom_list') return listsResult;
   if (name === 'simkl_get_rewatches') return rewatchesResult;
-  if (discovery.has(name) || details.has(name) || name === libraryTool) return mediaResult;
+  if (name === libraryTool) return libraryResult;
+  if (discovery.has(name) || details.has(name)) return mediaResult;
   return undefined;
 }
 

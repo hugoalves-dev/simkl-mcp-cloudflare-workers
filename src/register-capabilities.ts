@@ -53,7 +53,19 @@ export function registerCapabilities(server: McpServer, client: SimklClient, lib
             } : {}),
           },
         }));
-        const lines = visible.map(({ item, mediaType }) => formatWatchlistItem(item, mediaType, args.memos === 'yes'));
+        const timezone = isRecord(settings.account) ? settings.account.timezone : undefined;
+        let dateFormatter: Intl.DateTimeFormat | undefined;
+        if (typeof timezone === 'string') {
+          try {
+            dateFormatter = new Intl.DateTimeFormat('en-GB', {
+              timeZone: timezone, year: 'numeric', month: 'short', day: 'numeric',
+              hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short',
+            });
+          } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+          }
+        }
+        const lines = visible.map(({ item, mediaType }) => formatWatchlistItem(item, mediaType, args.memos === 'yes', dateFormatter));
         return { text: lines.length ? lines.join('\n') : 'no watchlist items matched', structuredContent: libraryData(visible, next) };
       },
       write: async (path, options) => {

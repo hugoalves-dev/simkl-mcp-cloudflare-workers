@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 import { z } from 'zod';
-import { selectWatchlist, watchlistResourceContents } from '../src/library/watchlist';
+import { selectWatchlist, watchlistPage, watchlistResourceContents } from '../src/library/watchlist';
 import { registerTools } from '../generated/tools';
 const items = { shows: [{ status: 'watching', show: { title: 'Title', year: 2020, ids: { simkl: 1 } }, added_to_watchlist_at: '2026-10-01T00:00:00Z' }], movies: [], anime: [] };
 test('selects type and status without changing items', () => {
   expect(selectWatchlist(items, { type: 'shows', status: 'watching' })).toEqual([
-    'Title (2020) | status: watching | progress: unavailable | rating: unrated | Simkl: <https://simkl.com/tv/1>'
+    'Title (2020) | status: watching | progress: unavailable | rating: unrated | added to watchlist: 2026-10-01T00:00:00Z | Simkl: <https://simkl.com/tv/1>'
   ]);
   expect(selectWatchlist(items, { type: 'shows', status: 'completed' })).toEqual([]);
   expect(selectWatchlist(items, {})).toHaveLength(1);
@@ -41,6 +41,54 @@ test('builds Simkl links for movies and anime', () => {
     'Series (N/A) | status: unknown | progress: unavailable | rating: unrated | Simkl: <https://simkl.com/anime/3>',
   ]);
 });
+test('sorts all statuses and media before pagination with stable ties and unknown dates last', () => {
+  const tied = '2026-10-05T00:00:00Z';
+  const library = {
+    shows: [
+      { show: { title: 'Later ID', ids: { simkl: '10' } }, status: 'hold', last_watched_at: tied },
+      { show: { title: 'Earlier ID', ids: { simkl: 2 } }, status: 'watching', last_watched_at: '2026-10-05T02:00:00+02:00' },
+      { show: { title: 'Invalid', ids: { simkl: 20 } }, last_watched_at: '2026-02-30T00:00:00Z' },
+    ],
+    movies: [
+      { movie: { title: 'Newest', ids: { simkl: 7 } }, status: 'dropped', last_watched_at: '2026-10-07T00:00:00Z' },
+      { movie: { title: 'Unknown', ids: { simkl: 8 } }, status: 'completed', last_watched_at: '1970-01-01T00:00:01Z' },
+    ],
+    anime: [
+      { anime: { title: 'Oldest', ids: { simkl: 5 } }, status: 'completed', last_watched_at: '2026-10-04T00:00:00Z' },
+      { anime: { title: 'Same time', ids: { simkl: 1 } }, status: 'completed', last_watched_at: tied },
+    ],
+  };
+  const ids = ({ rows }: ReturnType<typeof watchlistPage>) =>
+    rows.map(({ item }) => (item.show ?? item.movie ?? item.anime)?.ids.simkl);
+  const desc = { sort_by: 'last_watched_at' };
+  const page = watchlistPage(library, { ...desc, limit: 2 });
+  expect(ids(page)).toEqual([7, 2]);
+  expect(page.next).toBe(2);
+  expect(ids(watchlistPage(library, { ...desc, offset: page.next }))).toEqual(['10', 1, 5, 20, 8]);
+  expect(ids(watchlistPage(library, { ...desc, sort_order: 'asc' }))).toEqual([5, 2, '10', 1, 7, 20, 8]);
+  expect(ids(watchlistPage(library, { limit: 2, sort_order: 'asc' }))).toEqual(['10', 2]);
+  expect(ids(watchlistPage(library, { ...desc, watched_since: tied, watched_only: true }))).toEqual([7, 2, '10', 1]);
+  expect(ids(watchlistPage(library, { ...desc, status: 'completed' }))).toEqual([1, 5, 8]);
+});
+
+test('sorts by added and rated timestamps without using them as evidence of watching', () => {
+  const older = '2026-10-01T00:00:00Z';
+  const newer = '2026-10-02T00:00:00Z';
+  const library = {
+    shows: [{ show: { ids: { simkl: 1 } }, watched_episodes_count: 1, added_to_watchlist_at: older, user_rated_at: newer }],
+    movies: [
+      { movie: { ids: { simkl: 2 } }, status: 'plantowatch', last_watched_at: null, added_to_watchlist_at: newer, user_rated_at: older },
+      { movie: { ids: { simkl: 3 } }, status: 'dropped', last_watched_at: '1970-01-02T00:00:00Z' },
+    ],
+    anime: [{ anime: { ids: { simkl: 4 } }, last_watched: 'S01E03' }],
+  };
+  const types = (args: Record<string, unknown>) => watchlistPage(library, args).rows.map(row => row.mediaType);
+  expect(types({ sort_by: 'added_to_watchlist_at', limit: 2 })).toEqual(['movies', 'shows']);
+  expect(types({ sort_by: 'user_rated_at', limit: 2 })).toEqual(['shows', 'movies']);
+  expect(types({ watched_only: true })).toEqual(['shows', 'movies', 'anime']);
+  expect(types({ watched_since: '1969-01-01T00:00:00Z' })).toEqual([]);
+});
+
 test('rejects invalid pagination values', () => {
   expect(() => selectWatchlist(items, { limit: 0 })).toThrow();
   expect(() => selectWatchlist(items, { offset: -1 })).toThrow();
@@ -61,7 +109,7 @@ function tools(client: any, hooks?: any) {
 test('watchlist hook returns compact cached text without raw API call', async () => {
   const callbacks = tools({ request() { throw new Error('raw watchlist called'); } }, { getWatchlist: async (args: any) => selectWatchlist(items, args).join('\n') });
   const result = await callbacks.get('simkl_get_watchlist')!({ type: 'shows', status: 'watching' });
-  expect(result.content[0].text).toBe('Title (2020) | status: watching | progress: unavailable | rating: unrated | Simkl: <https://simkl.com/tv/1>');
+  expect(result.content[0].text).toBe('Title (2020) | status: watching | progress: unavailable | rating: unrated | added to watchlist: 2026-10-01T00:00:00Z | Simkl: <https://simkl.com/tv/1>');
 });
 for (const name of ['simkl_start_watching', 'simkl_pause_watching', 'simkl_add_to_watchlist', 'simkl_mark_watched', 'simkl_remove_from_history', 'simkl_add_rating', 'simkl_remove_rating']) test(name+' awaits successful invalidation', async () => {
   const order: string[] = []; const callbacks = tools({ async request() { order.push('write'); return {}; } }, { async afterLibraryWrite() { order.push('invalidate'); } });
@@ -139,12 +187,16 @@ test('generated mutation prefers the serialized write hook', async () => {
   expect(calls).toEqual(['/sync/ratings:POST']);
 });
 
-test('watchlist schema exposes cache filters, memo opt-in and pagination', () => {
+test('watchlist schema exposes chronological filters, memo opt-in and pagination', () => {
   let schema: any;
   registerTools({ registerTool(name: string, config: any) { if (name === 'simkl_get_watchlist') schema = config.inputSchema; } } as any, {}, () => undefined);
-  expect(Object.keys(schema.shape).sort()).toEqual(['limit', 'memos', 'offset', 'status', 'title', 'type']);
+  expect(Object.keys(schema.shape).sort()).toEqual(['limit', 'memos', 'offset', 'sort_by', 'sort_order', 'status', 'title', 'type', 'watched_only', 'watched_since']);
   expect(schema.safeParse({ title: 'planet', limit: 10, offset: 0 }).success).toBe(true);
-  expect(schema.safeParse({ date_from: '2020-01-01' }).success).toBe(false);
+  expect(schema.safeParse({ sort_by: 'user_rated_at', sort_order: 'asc', watched_only: true, watched_since: '2026-10-01T03:00:00+03:00' }).success).toBe(true);
+  for (const input of [
+    { date_from: '2020-01-01' }, { watched_since: '2026-10-01' }, { watched_since: '2026-02-30T00:00:00Z' },
+    { watched_since: '2026-10-01T00:00:00' }, { watched_only: 'yes' }, { sort_by: 'date_from' }, { sort_order: 'newest' },
+  ]) expect(schema.safeParse(input).success).toBe(false);
 });
 
 test('simkl_get_user_stats requests only the explicitly identified other user', async () => {
