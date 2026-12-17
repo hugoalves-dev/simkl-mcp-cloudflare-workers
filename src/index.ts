@@ -97,7 +97,7 @@ export function createOAuthProvider(env: Env): OAuthProvider {
 
 const canonicalHost = 'mcp-simkl.hugojava.dev';
 const publicAssets = new Set<string>([
-  routes.home, routes.index, routes.catalog, '/landing.css', '/landing.mjs', '/favicon.ico', '/robots.txt', '/sitemap.xml',
+  routes.home, routes.index, routes.catalog, '/landing.css', '/landing.mjs', '/favicon.ico', '/simkl-mcp-logo.webp', '/robots.txt', '/sitemap.xml',
 ]);
 
 export default {

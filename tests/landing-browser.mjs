@@ -63,13 +63,20 @@ try {
   page.setDefaultTimeout(5000);
   page.on('request', request => {
     const url = new URL(request.url());
-    const pageAsset = ['/', '/landing.css', '/landing.mjs', '/capabilities.json', '/favicon.ico'].includes(url.pathname);
+    const pageAsset = ['/', '/landing.css', '/landing.mjs', '/capabilities.json', '/favicon.ico', '/simkl-mcp-logo.webp'].includes(url.pathname);
     if (url.origin !== origin || (!pageAsset && !url.pathname.startsWith('/screenshots/'))) {
       unexpectedRequests.push(request.url());
     }
   });
   await page.route('**/capabilities.json', route => route.fulfill({ status: 503, body: 'Unavailable' }), { times: 1 });
   await page.goto(base);
+  const logo = page.getByRole('img', { name: 'Simkl MCP by hugoalves-dev' });
+  await logo.waitFor({ state: 'visible' });
+  assert.ok(await logo.evaluate(img => img.complete && img.naturalWidth === 192));
+  const logoResponse = await http.get(origin + '/simkl-mcp-logo.webp');
+  assert.equal(logoResponse.status(), 200);
+  assert.match(logoResponse.headers()['content-type'], /^image\/webp/);
+  assert.equal((await http.get(origin + '/favicon.ico?v=2')).status(), 200);
   await page.getByRole('status').filter({ hasText: 'Capabilities could not be loaded' }).waitFor();
   await page.getByRole('button', { name: 'Retry loading' }).click();
   const status = page.locator('#catalog-status');
