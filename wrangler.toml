@@ -50,7 +50,7 @@ command = "bun run build:apps && bun run capabilities"
 # static assets configuration
 [assets]
 directory = "./static/"
-not_found_handling = "single-page-application"
+not_found_handling = "none"
 binding = "ASSETS"
 run_worker_first = true
 

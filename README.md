@@ -35,21 +35,21 @@ Point a compatible MCP client at the `/mcp` URL and complete Simkl OAuth authori
 
 Interactive Simkl workflows inside ChatGPT.
 
-### Trending anime and discovery
+### [Trending anime on Simkl](https://simkl.com/anime/best-anime/most-watched/)
 
-![Trending anime](docs/screenshots/trending-anime.webp)
+![Trending anime on Simkl](static/screenshots/trending-anime.webp)
 
 ### Personalized recommendations
 
-![Personalized recommendations](docs/screenshots/personalized-recommendations.webp)
+![Personalized recommendations](static/screenshots/personalized-recommendations.webp)
 
 ### Watchlist tracking
 
-![Watchlist tracking](docs/screenshots/watchlist-tracking.webp)
+![Successful watchlist update with sample data](static/screenshots/watchlist-tracking-demo.webp)
 
 ### Viewing statistics
 
-![Viewing statistics](docs/screenshots/viewing-statistics.webp)
+![Viewing statistics](static/screenshots/viewing-statistics.webp)
 
 ## Highlights
 
@@ -404,3 +404,26 @@ to override the origin used by CI.
 The deployment workflow runs `bun run smoke:capabilities "$WORKER_URL"` after a
 successful deployment and compares its public catalog to the local build. The
 same command can be run against `http://localhost:8787` during `bun run dev`.
+
+### Landing page and search indexing
+
+Wrangler serves the landing page, catalog and screenshots from the same Worker.
+The screenshots published with the page live in `static/screenshots/`. The
+watchlist demo shows the real app running with fixture data in the browser harness.
+To refresh it, run `bun run build:apps`, then
+`WATCHLIST_CAPTURE=watchlist.png node tests/apps-browser.mjs` and convert the
+900 × 640 capture to WebP. The original capture remains in `docs/screenshots/`.
+
+The public canonical origin is `https://mcp-simkl.hugojava.dev`. Alternate hosts
+serve their own connection URL and send `X-Robots-Tag: noindex` on the landing
+page and public assets. To index a self-hosted site, update the canonical host
+in `src/index.ts` and the canonical, social, and structured-data URLs in
+`static/index.html`, along with `static/robots.txt` and `static/sitemap.xml`.
+Configure the Worker custom domain and Simkl OAuth callback for that hostname.
+
+After deploying, add the domain or HTTPS URL-prefix property in Google Search
+Console and verify ownership with one of its offered methods. Submit
+`/sitemap.xml` in Sitemaps, then use URL Inspection to test the canonical page
+and request indexing. Check the Page Indexing and Core Web Vitals reports over
+time. Lighthouse or PageSpeed Insights can diagnose mobile performance before
+field data is available.
