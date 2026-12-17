@@ -122,12 +122,24 @@ jobs:
       - name: Skip stale main revisions
         id: current
         run: |
-          latest_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
-          if [ "$GITHUB_SHA" = "$latest_sha" ]; then
+          # A documentation-only push does not trigger this workflow. Compare the
+          # deployable tree, not just the SHA, using the same ignored paths.
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          latest_sha="$(git rev-parse FETCH_HEAD)"
+          if git diff --quiet "$GITHUB_SHA" "$latest_sha" -- . \
+            ':(exclude,glob)**/*.md' \
+            ':(exclude,glob)docs/**' \
+            ':(exclude,glob).simkl-doc-watch/**' \
+            ':(exclude,glob).github/ISSUE_TEMPLATE/**' \
+            ':(exclude)LICENSE'; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
+            status=$?
+            if [ "$status" -ne 1 ]; then
+              exit "$status"
+            fi
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping deployment because main has a newer revision"
+            echo "::notice::Skipping deployment because main has newer deployable changes"
           fi
       - name: Verify Cloudflare credentials are configured
         if: steps.current.outputs.deploy == 'true'
@@ -157,6 +169,7 @@ jobs:
           } >> wrangler.toml
       - name: Deploy Worker
         if: steps.current.outputs.deploy == 'true'
+        shell: bash
         run: bun run deploy 2>&1 | tee deploy.log
       - name: Smoke test deployed public capabilities
         if: steps.current.outputs.deploy == 'true'
