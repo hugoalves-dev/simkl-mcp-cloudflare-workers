@@ -82,8 +82,10 @@ try {
     };
     const calls = [];
     async function mount(options) {
-      const page = await browser.newPage();
-      await page.setContent('<iframe sandbox="allow-scripts allow-forms"></iframe>');
+      const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+      await page.setContent(
+        '<style>body{margin:0}iframe{width:100%;height:100vh;border:0;display:block}</style><iframe sandbox="allow-scripts allow-forms"></iframe>',
+      );
       await page.exposeFunction('respond', (request) => {
         calls.push(request);
         if (request.name === writeName) return applied;
@@ -123,6 +125,9 @@ try {
     assert.deepEqual(calls.filter(call => call.name === writeName).map(call => call.arguments), [args]);
     assert.equal(calls.at(-1).name, 'simkl_get_watchlist');
     assert.equal(await page.locator('iframe').count(), 1);
+    if (process.env.WATCHLIST_CAPTURE) {
+      await page.screenshot({ path: process.env.WATCHLIST_CAPTURE });
+    }
     await page.close();
   }
   for (const width of [360, 320, 400, 640, 960])

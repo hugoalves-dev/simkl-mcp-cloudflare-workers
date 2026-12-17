@@ -95,15 +95,31 @@ export function createOAuthProvider(env: Env): OAuthProvider {
   });
 }
 
+const canonicalHost = 'mcp-simkl.hugojava.dev';
+const publicAssets = new Set<string>([
+  routes.home, routes.index, routes.catalog, '/landing.css', '/landing.mjs', '/favicon.ico', '/robots.txt', '/sitemap.xml',
+]);
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const path = new URL(request.url).pathname;
-    if ([routes.home, routes.index, routes.catalog].some(route => route === path)) {
+    const { hostname, pathname } = new URL(request.url);
+    if (publicAssets.has(pathname) || pathname.startsWith('/screenshots/')) {
+      // Wrangler may redirect /index.html to / using its standard HTML handling.
       const asset = await env.ASSETS.fetch(request);
       const response = new Response(asset.body, asset);
-      response.headers.set('Cache-Control', 'no-cache');
+      if (pathname === routes.home || pathname === routes.index || pathname === routes.catalog) {
+        response.headers.set('Cache-Control', 'no-cache');
+      }
+      if (hostname !== canonicalHost || pathname === routes.catalog) {
+        response.headers.set('X-Robots-Tag', 'noindex');
+      }
       return response;
     }
-    return createOAuthProvider(env).fetch(request, env, ctx);
+    const response = await createOAuthProvider(env).fetch(request, env, ctx);
+    // Preserve live MCP streams, WebSocket upgrades and OAuth responses.
+    if (pathname !== routes.health) return response;
+    const health = new Response(response.body, response);
+    health.headers.set('X-Robots-Tag', 'noindex');
+    return health;
   },
 };

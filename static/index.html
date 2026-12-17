@@ -1,325 +1,196 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simkl MCP Server</title>
-    <link rel="icon" type="image/png" href="https://simkl.com/favicon.ico">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --color-primary: #2C3E50;
-            --color-primary-dark: #1A252F;
-            --color-primary-highlight: #34495E;
-            --color-primary-lowlight: #1E2D3D;
-            --color-bg: #F4F4F4;
-            --color-surface: #FFFFFF;
-            --color-border: #E0E0E0;
-            --color-text: #333333;
-            --color-text-muted: #767676;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Fira Code', monospace;
-            background: var(--color-bg);
-            color: var(--color-text);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            line-height: 1.6;
-        }
-
-        .container {
-            background: var(--color-surface);
-            border: 2px solid var(--color-border);
-            border-radius: 0;
-            max-width: 800px;
-            width: 100%;
-            padding: 0;
-        }
-
-        .terminal-header {
-            background: var(--color-primary);
-            padding: 12px 16px;
-            border-bottom: 2px solid var(--color-primary-dark);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .terminal-dot {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: var(--color-primary-dark);
-        }
-
-        .terminal-title {
-            margin-left: auto;
-            color: var(--color-surface);
-            font-size: 12px;
-        }
-
-        .content {
-            padding: 32px;
-        }
-
-        h1 {
-            font-size: 24px;
-            margin-bottom: 8px;
-            font-weight: 700;
-            color: var(--color-text);
-        }
-
-        h1::before {
-            content: "$ ";
-            color: var(--color-primary);
-        }
-
-        .subtitle {
-            color: var(--color-text-muted);
-            margin-bottom: 24px;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .badge {
-            background: var(--color-primary);
-            color: var(--color-surface);
-            padding: 2px 8px;
-            border-radius: 0;
-            font-size: 11px;
-            text-transform: uppercase;
-            font-weight: 500;
-        }
-
-        .info-section {
-            background: var(--color-bg);
-            border: 1px solid var(--color-border);
-            border-radius: 0;
-            padding: 20px;
-            margin-bottom: 24px;
-        }
-
-        .info-section h2 {
-            color: var(--color-text);
-            font-size: 16px;
-            margin-bottom: 12px;
-            font-weight: 500;
-        }
-
-        .info-section h2::before {
-            content: "# ";
-            color: var(--color-primary);
-        }
-
-        .info-section p,
-        .info-section ul {
-            color: var(--color-text-muted);
-            font-size: 13px;
-            margin-bottom: 12px;
-        }
-
-        .info-section ul {
-            padding-left: 20px;
-            list-style: none;
-        }
-
-        .info-section li {
-            margin-bottom: 8px;
-        }
-
-        .info-section li::before {
-            content: "▸ ";
-            color: var(--color-primary);
-            margin-right: 8px;
-        }
-
-        .info-section a {
-            color: var(--color-primary);
-            text-decoration: none;
-        }
-
-        .info-section a:hover {
-            text-decoration: underline;
-        }
-
-        .code-block {
-            background: var(--color-surface);
-            border: 1px solid var(--color-border);
-            border-radius: 0;
-            padding: 16px;
-            margin: 12px 0;
-            overflow-x: auto;
-            font-size: 12px;
-        }
-
-        .code-block code {
-            color: var(--color-text);
-            white-space: pre;
-        }
-
-        .comment {
-            color: var(--color-text-muted);
-        }
-
-        .tool-item {
-            margin-bottom: 8px;
-            font-size: 13px;
-            color: var(--color-text-muted);
-        }
-
-        .tool-name {
-            color: var(--color-primary);
-            font-weight: 700;
-        }
-
-        .note {
-            background: var(--color-surface);
-            border: 1px solid var(--color-border);
-            padding: 12px 16px;
-            margin: 12px 0;
-            font-size: 12px;
-            color: var(--color-text-muted);
-        }
-
-        .note::before {
-            content: "ℹ ";
-        }
-        a:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid #2176ae; outline-offset: 4px; }
-        nav { display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
-        article { border-top: 1px solid var(--color-border); padding: 12px 0; overflow-wrap: anywhere; }
-        h3 { font-size: 14px; }
-        input, button { font: inherit; padding: 8px; max-width: 100%; }
-        pre { overflow: auto; }
-        .support { display: inline-block; padding: 8px 12px; border: 1px solid var(--color-primary); }
-        @media (max-width: 600px) { .content { padding: 18px; } }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Simkl MCP Server – Anime, Movies &amp; TV Tracking with AI</title>
+  <meta name="description" content="Connect Simkl to ChatGPT, Claude and compatible MCP clients. Discover anime, movies and TV shows, manage watchlists and explore interactive stats and calendars.">
+  <link rel="canonical" href="https://mcp-simkl.hugojava.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Simkl MCP Server – Anime, Movies &amp; TV Tracking with AI">
+  <meta property="og:description" content="Discover new titles, track what you watch and explore your Simkl library inside compatible AI clients.">
+  <meta property="og:url" content="https://mcp-simkl.hugojava.dev/">
+  <meta property="og:image" content="https://mcp-simkl.hugojava.dev/screenshots/trending-anime.webp">
+  <meta property="og:image:alt" content="Trending anime in the Simkl MCP discovery app">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {"@type":"WebSite","name":"Simkl MCP","url":"https://mcp-simkl.hugojava.dev/"},
+        {"@type":"SoftwareApplication","name":"Simkl MCP","url":"https://mcp-simkl.hugojava.dev/",
+         "applicationCategory":"EntertainmentApplication","description":"Independent open-source MCP server for discovering and tracking anime, movies and TV shows with Simkl.",
+         "license":"https://opensource.org/license/mit"}
+      ]
+    }
+  </script>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="stylesheet" href="/landing.css">
+  <script type="module" src="/landing.mjs"></script>
 </head>
 <body>
-    <div class="container">
-        <div class="terminal-header">
-            <div class="terminal-dot"></div>
-            <div class="terminal-dot"></div>
-            <div class="terminal-dot"></div>
-            <div class="terminal-title">simkl-mcp-server</div>
-        </div>
-
-        <div class="content">
-            <h1>simkl-mcp</h1>
-            <div class="subtitle">
-                <span>model context protocol server for simkl</span>
-                <span class="badge">unofficial</span>
-            </div>
-
-            <p>Connect your MCP client to Simkl to track movies, TV and anime. An independent, unofficial project built with Cloudflare Workers, Agents SDK, MCP SDK and OpenAPI-generated tools. Not affiliated with Simkl.</p>
-            <nav aria-label="Project links">
-                <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers">Repository</a>
-                <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers#readme">README / documentation</a>
-                <a href="#capabilities">Capabilities</a>
-            </nav>
-            <section class="info-section">
-                <h2>Connect with Streamable HTTP</h2>
-                <p>Add this URL to a client supporting MCP over Streamable HTTP (preferred):</p>
-                <pre><code id="connection-url">https://YOUR-WORKER/mcp</code></pre>
-                <p>Your client discovers OAuth configuration, registers itself and opens Simkl sign-in. Authorize access to finish connecting. Credentials stay in the OAuth flow; this page only displays public metadata.</p>
-                <p>For local development use <code>http://localhost:8787/mcp</code>. Older clients can use <code>/sse</code> (legacy SSE transport). See the README for Worker secrets and setup.</p>
-            </section>
-            <section class="info-section" id="capabilities">
-                <h2>Capabilities</h2>
-                <p id="catalog-status" role="status">Loading capabilities…</p>
-                <button id="retry" hidden type="button">Retry loading</button>
-                <label for="search">Search tools, resources and endpoints</label>
-                <input id="search" type="search" placeholder="Name or description" disabled>
-                <div id="catalog"></div>
-                <noscript>Enable JavaScript to browse the catalog, or open <a href="/capabilities.json">the public JSON manifest</a>.</noscript>
-                <p>MCP discovery uses <code>tools/list</code>, <code>resources/list</code> and <code>resources/templates/list</code>. Connected clients use <code>resources/read</code> for resource contents. This page never calls tools or reads private resources.</p>
-            </section>
-            <section class="info-section">
-                <h2>Support this project</h2>
-                <p>Optional support for the independent maintainer. Never required to use this MCP server.</p>
-                <a class="support" href="https://buymeacoffee.com/vitorhugo1207" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
-            </section>
-        </div>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/">Simkl MCP <small>Unofficial</small></a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#get-started">Get started</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers">GitHub</a>
+      </nav>
     </div>
-    <script type="module">
-        const status = document.querySelector('#catalog-status');
-        const search = document.querySelector('#search');
-        const retry = document.querySelector('#retry');
-        const catalog = document.querySelector('#catalog');
-        document.querySelector('#connection-url').textContent = location.origin + '/mcp';
-        let data;
-        function render() {
-            catalog.replaceChildren();
-            const query = search.value.toLowerCase();
-            let matches = 0;
-            for (const [title, items] of [ ['Tools', data.tools], ['Resources', data.resources], ['Resource templates', data.resourceTemplates], ['HTTP endpoints', data.endpoints] ]) {
-                const section = document.createElement('section');
-                const heading = document.createElement('h2');
-                heading.textContent = title + ' (' + items.length + ')';
-                section.append(heading);
-                for (const item of items) {
-                    if (!JSON.stringify(item).toLowerCase().includes(query)) continue;
-                    matches++;
-                    const article = document.createElement('article');
-                    const name = document.createElement('h3');
-                    name.textContent = item.name || item.path;
-                    const description = document.createElement('p');
-                    description.textContent = item.description || item.purpose;
-                    article.append(name, description);
-                    for (const detail of [item.uri, item.uriTemplate, item.mimeType, item.authentication]) {
-                        if (!detail) continue;
-                        const line = document.createElement('p');
-                        line.textContent = detail;
-                        article.append(line);
-                    }
-                    if (item.inputSchema) {
-                        const details = document.createElement('details');
-                        const summary = document.createElement('summary');
-                        summary.textContent = 'Input schema';
-                        const pre = document.createElement('pre');
-                        pre.textContent = JSON.stringify(item.inputSchema, null, 2);
-                        details.append(summary, pre);
-                        article.append(details);
-                    }
-                    section.append(article);
-                }
-                catalog.append(section);
-            }
-            status.textContent = query ? matches + ' matching capabilities' : data.tools.length + ' tools · ' + data.resources.length + ' resources · ' + data.resourceTemplates.length + ' resource templates';
-        }
-        async function load() {
-            retry.hidden = true;
-            status.textContent = 'Loading capabilities…';
-            try {
-                const response = await fetch('/capabilities.json', { cache: 'no-cache' });
-                if (!response.ok) throw new Error('Catalog unavailable');
-                data = await response.json();
-                for (const key of ['tools', 'resources', 'resourceTemplates', 'endpoints']) {
-                    if (!Array.isArray(data[key])) throw new Error('Invalid catalog');
-                }
-                search.disabled = false;
-                render();
-            } catch {
-                status.textContent = 'Capabilities could not be loaded. Retry or visit the README for documentation.';
-                retry.hidden = false;
-            }
-        }
-        search.addEventListener('input', render);
-        retry.addEventListener('click', load);
-        load();
-    </script>
+  </header>
+  <main id="main">
+    <section class="hero shell">
+      <div class="hero-copy">
+        <h1>Your watchlist.<br>Your AI. <span>In sync.</span></h1>
+        <p>Discover anime, movies and TV shows, track what you watch, and explore your Simkl library directly inside your favorite MCP-compatible AI client.</p>
+        <div class="actions">
+          <a class="button primary" href="#get-started">Connect your client <span aria-hidden="true">↓</span></a>
+          <a class="button" href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers">View on GitHub</a>
+        </div>
+      </div>
+      <figure class="hero-preview">
+        <a href="/screenshots/trending-anime.webp">
+          <img src="/screenshots/trending-anime-960.webp" srcset="/screenshots/trending-anime-960.webp 960w, /screenshots/trending-anime.webp 1910w" sizes="(max-width: 860px) 92vw, 58vw" width="1910" height="912" fetchpriority="high" alt="Simkl MCP discovery app showing a grid of trending anime with posters and release dates">
+        </a>
+        <figcaption><a href="https://simkl.com/anime/best-anime/most-watched/">Trending anime on Simkl</a> <span>Discovery app</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="section shell" id="features">
+      <div class="section-intro">
+        <h2>Interactive MCP Apps</h2>
+        <p>Browse titles, update your watchlist and explore your viewing activity in hosts that support MCP Apps.</p>
+      </div>
+      <div class="gallery">
+        <article class="card">
+          <h3><a href="https://simkl.com/anime/best-anime/most-watched/">Discovery · Trending anime on Simkl</a></h3>
+          <p>Explore trending titles, search for something specific and open details from the results.</p>
+          <a href="/screenshots/trending-anime.webp">
+            <img src="/screenshots/trending-anime-960.webp" width="1910" height="912" loading="lazy" alt="Trending anime results in the discovery app">
+          </a>
+        </article>
+        <article class="card">
+          <h3>Personalized recommendations</h3>
+          <p>Ask for suggestions based on your taste. Your AI client assembles recommendations using Simkl data.</p>
+          <a href="/screenshots/personalized-recommendations.webp">
+            <img src="/screenshots/personalized-recommendations.webp" width="1741" height="882" loading="lazy" alt="Anime recommendations presented alongside cover art">
+          </a>
+        </article>
+        <article class="card">
+          <h3>Watchlist tracking</h3>
+          <p>Change a title’s status and refresh your library from the app. This demo uses sample data.</p>
+          <a href="/screenshots/watchlist-tracking-demo.webp">
+            <img src="/screenshots/watchlist-tracking-demo.webp" width="900" height="640" loading="lazy" alt="Discovery app showing a successful watchlist update and refreshed library state">
+          </a>
+        </article>
+        <article class="card">
+          <h3>Viewing statistics</h3>
+          <p>See watch time and breakdowns for anime, movies and TV from your Simkl account.</p>
+          <a href="/screenshots/viewing-statistics.webp">
+            <img src="/screenshots/viewing-statistics.webp" width="932" height="792" loading="lazy" alt="Viewing statistics app with watch-time totals and media breakdowns">
+          </a>
+        </article>
+      </div>
+      <div class="feature-grid">
+        <article class="card"><h3>Episode ratings</h3><p>Explore episode ratings and season details.</p></article>
+        <article class="card"><h3>Airing calendar</h3><p>See upcoming anime episodes and release dates.</p></article>
+        <article class="card"><h3>Custom lists</h3><p>Browse collections and manage your lists.</p></article>
+        <article class="card"><h3>Rewatches</h3><p>Track another pass through a favorite series.</p></article>
+      </div>
+      <p class="note">Custom lists and rewatches may require Simkl PRO or VIP.</p>
+    </section>
+
+    <section class="section shell" id="get-started">
+      <div class="section-intro">
+        <h2>Get started</h2>
+        <p>Use a client and account that support adding custom remote MCP servers over Streamable HTTP.</p>
+      </div>
+      <ol class="steps">
+        <li class="card">
+          <h3><label for="connection-url">Copy the Streamable HTTP endpoint</label></h3>
+          <div class="copy-row">
+            <input id="connection-url" type="text" readonly spellcheck="false" value="https://mcp-simkl.hugojava.dev/mcp">
+            <button class="button primary" id="copy" type="button" hidden>Copy URL</button>
+          </div>
+          <p id="copy-status" role="status"></p>
+          <noscript>For your own Worker, use this deployment’s origin followed by <code>/mcp</code>.</noscript>
+        </li>
+        <li class="card">
+          <h3>Add the server to your client</h3>
+          <p>Open your client’s connectors or MCP settings, then add the URL as a remote server. <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers#readme">See client setup in the README</a>.</p>
+        </li>
+        <li class="card">
+          <h3>Authorize Simkl</h3>
+          <p>Follow your client’s OAuth prompt to sign in at Simkl and approve access.</p>
+        </li>
+      </ol>
+      <details class="connection-options">
+        <summary>Local development and legacy SSE</summary>
+        <p>Local Streamable HTTP endpoint <a href="http://localhost:8787/mcp"><code>http://localhost:8787/mcp</code></a></p>
+        <p>Legacy SSE endpoint <a id="sse-url" href="/sse"><code>/sse</code></a></p>
+      </details>
+    </section>
+
+    <section class="section shell" id="capabilities">
+      <div class="section-intro">
+        <h2>Capabilities</h2>
+        <p>Browse live MCP registrations and HTTP routes. <a href="/capabilities.json">Open the public JSON manifest</a>.</p>
+      </div>
+      <div class="catalog-panel">
+        <div class="filters">
+          <label for="search">Search capabilities
+            <input id="search" type="search" placeholder="Name or description" disabled>
+          </label>
+          <label for="category">Category
+            <select id="category" disabled>
+              <option value="">All categories</option>
+              <option value="tools">Tools</option>
+              <option value="resources">Resources</option>
+              <option value="resourceTemplates">Resource templates</option>
+              <option value="endpoints">HTTP endpoints</option>
+            </select>
+          </label>
+        </div>
+        <p id="catalog-status" role="status"></p>
+        <button class="button" id="retry" hidden type="button">Retry loading</button>
+        <div id="catalog"></div>
+        <button class="button" id="show-more" hidden type="button">Show more</button>
+        <noscript>Enable JavaScript to browse here, or use the public JSON manifest linked above.</noscript>
+      </div>
+    </section>
+
+    <section class="section shell" id="privacy">
+      <div class="section-intro">
+        <h2>Privacy and technology</h2>
+        <p>Simkl MCP is an independent, MIT-licensed Model Context Protocol server built with Cloudflare Workers, Bun and TypeScript. OAuth connects your Simkl account to your client. Library data is isolated per account, and this landing page reads only public capability metadata.</p>
+        <p>Media data is provided by <a href="https://simkl.com/">Simkl</a>.</p>
+      </div>
+      <h2>Frequently asked questions</h2>
+      <div class="faq">
+        <details><summary>What is Simkl MCP?</summary><p>An open-source server that lets compatible AI clients discover titles, manage your Simkl watchlist, track episode progress, and explore ratings, calendars and viewing statistics.</p></details>
+        <details><summary>Can I connect ChatGPT or Claude?</summary><p>Use the endpoint above if your client, account and workspace allow custom remote MCP servers. See the README for client-specific setup. Interactive views also require MCP Apps support in the host.</p></details>
+        <details><summary>Where do I sign in to Simkl?</summary><p>Your MCP client starts OAuth and sends you to Simkl to sign in and approve access.</p></details>
+        <details><summary>Can I self-host it?</summary><p>Yes. Follow the <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers#readme">repository setup guide</a> to deploy your own Worker and configure a Simkl OAuth application for your hostname.</p></details>
+        <details><summary>Is this an official Simkl integration?</summary><p>Simkl MCP is independently maintained and is unaffiliated with Simkl.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="shell">
+      <p><strong>Simkl MCP</strong> · Independent and unofficial</p>
+      <nav aria-label="Footer links">
+        <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers">GitHub</a>
+        <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers#readme">README</a>
+        <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers/issues">Issues</a>
+        <a href="https://simkl.com/">Simkl</a>
+        <a href="https://buymeacoffee.com/vitorhugo1207">Support</a>
+        <a href="https://github.com/hugoalves-dev/simkl-mcp-cloudflare-workers/blob/main/LICENSE">MIT license</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

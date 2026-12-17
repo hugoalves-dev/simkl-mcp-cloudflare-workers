@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /mcp$
+Disallow: /mcp/
+Disallow: /sse
+Disallow: /health
+Disallow: /.well-known/
+Disallow: /auth/
+Disallow: /oauth/
+Disallow: /token
+Disallow: /register
+Disallow: /capabilities.json
+Disallow: /mcp-apps/
+Sitemap: https://mcp-simkl.hugojava.dev/sitemap.xml
