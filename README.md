@@ -31,7 +31,25 @@ Point a compatible MCP client at the `/mcp` URL and complete Simkl OAuth authori
 }
 ```
 
-![Simkl MCP screenshot](docs/img.png)
+## MCP Apps in action
+
+Interactive Simkl workflows inside ChatGPT.
+
+### Trending anime and discovery
+
+![Trending anime](docs/screenshots/trending-anime.webp)
+
+### Personalized recommendations
+
+![Personalized recommendations](docs/screenshots/personalized-recommendations.webp)
+
+### Watchlist tracking
+
+![Watchlist tracking](docs/screenshots/watchlist-tracking.webp)
+
+### Viewing statistics
+
+![Viewing statistics](docs/screenshots/viewing-statistics.webp)
 
 ## Highlights
 
