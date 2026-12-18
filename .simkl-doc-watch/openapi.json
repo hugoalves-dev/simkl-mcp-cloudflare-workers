@@ -2705,6 +2705,13 @@
               "null"
             ]
           },
+          "franchises": {
+            "description": "Simkl's official franchise lists that include this title, the most recently updated first, at most 10. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old. Anime are rarely in one: the titles connected to an anime (sequels, prequels, side stories and other parts) are in `relations`.",
+            "items": {
+              "$ref": "#/components/schemas/AnimeTitleFranchise"
+            },
+            "type": "array"
+          },
           "genres": {
             "items": {
               "type": "string"
@@ -3373,6 +3380,126 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AnimeTitleFranchise": {
+        "description": "An official Simkl franchise list that includes this title. The same fields as a list from [`GET /lists/user/{userId}`](/api-reference/simkl/get-user-lists), without the owner, type, privacy, numbering and sort fields.",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/CustomListCounts"
+          },
+          "created_at": {
+            "description": "When the list was created, UTC.",
+            "example": "2025-02-03T14:41:56Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "properties": {
+              "short": {
+                "description": "Type 4 null — no short description on file. See [Null and missing values](/conventions/null-values). A one-line blurb about the franchise.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "short"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "description": "Numeric list ID. Pass it to [`GET /lists/{id}`](/api-reference/simkl/get-list) for every title in the franchise; reading a list's titles needs a Simkl PRO or VIP account.",
+            "example": 3021,
+            "type": "integer"
+          },
+          "name": {
+            "description": "The franchise list's title.",
+            "example": "Godfather Franchise",
+            "type": "string"
+          },
+          "slug": {
+            "description": "URL-safe form of the name, for building a link to the list on simkl.com.",
+            "example": "godfather-franchise",
+            "type": "string"
+          },
+          "top_items": {
+            "description": "Up to five titles of the franchise for a preview strip, in list order. Titles with no poster on file are skipped, and this title itself can be one of them. Use `counts.items` for the franchise's size.",
+            "items": {
+              "properties": {
+                "anime_type": {
+                  "$ref": "#/components/schemas/AnimeFormat"
+                },
+                "en_title": {
+                  "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values). English title, when it differs from `title`.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "fanart": {
+                  "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values). Background image path, same format as `poster`.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ids": {
+                  "$ref": "#/components/schemas/Ids"
+                },
+                "logo": {
+                  "description": "Type 4 null — no logo on file. See [Null and missing values](/conventions/null-values). The title's logo: its name as artwork, on a transparent background. A path fragment like `poster`, with one size and one format — **AVIF only**: `https://simkl.in/logos/{logo}_w.avif`, up to 800 px wide. Load it straight from `simkl.in`, not through wsrv.nl, which cannot output AVIF. See [Images → Logos](/conventions/images#logos).",
+                  "example": "21/211156199585feae79",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "poster": {
+                  "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values).",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "description": "`movie`, `tv` or `anime`. Can differ from this title's own type.",
+                  "type": "string"
+                },
+                "year": {
+                  "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values).",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "updated_at": {
+            "description": "When the list was last modified, UTC.",
+            "example": "2026-08-27T23:49:29Z",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "counts",
+          "top_items",
+          "updated_at",
+          "created_at"
+        ],
         "type": "object"
       },
       "BestItem": {
@@ -6661,6 +6788,13 @@
               "null"
             ]
           },
+          "franchises": {
+            "description": "Simkl's official franchise lists that include this title, the most recently updated first, at most 10. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old.",
+            "items": {
+              "$ref": "#/components/schemas/TitleFranchise"
+            },
+            "type": "array"
+          },
           "genres": {
             "description": "Genre names.",
             "items": {
@@ -8861,6 +8995,13 @@
               "null"
             ]
           },
+          "franchises": {
+            "description": "Simkl's official franchise lists that include this title, the most recently updated first, at most 10. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old.",
+            "items": {
+              "$ref": "#/components/schemas/TitleFranchise"
+            },
+            "type": "array"
+          },
           "genres": {
             "items": {
               "type": "string"
@@ -9342,6 +9483,116 @@
             "type": "object"
           }
         },
+        "type": "object"
+      },
+      "TitleFranchise": {
+        "description": "An official Simkl franchise list that includes this title. The same fields as a list from [`GET /lists/user/{userId}`](/api-reference/simkl/get-user-lists), without the owner, type, privacy, numbering and sort fields.",
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/CustomListCounts"
+          },
+          "created_at": {
+            "description": "When the list was created, UTC.",
+            "example": "2025-02-03T14:41:56Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "properties": {
+              "short": {
+                "description": "Type 4 null — no short description on file. See [Null and missing values](/conventions/null-values). A one-line blurb about the franchise.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "short"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "description": "Numeric list ID. Pass it to [`GET /lists/{id}`](/api-reference/simkl/get-list) for every title in the franchise; reading a list's titles needs a Simkl PRO or VIP account.",
+            "example": 3021,
+            "type": "integer"
+          },
+          "name": {
+            "description": "The franchise list's title.",
+            "example": "Godfather Franchise",
+            "type": "string"
+          },
+          "slug": {
+            "description": "URL-safe form of the name, for building a link to the list on simkl.com.",
+            "example": "godfather-franchise",
+            "type": "string"
+          },
+          "top_items": {
+            "description": "Up to five titles of the franchise for a preview strip, in list order. Titles with no poster on file are skipped, and this title itself can be one of them. Use `counts.items` for the franchise's size.",
+            "items": {
+              "properties": {
+                "fanart": {
+                  "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values). Background image path, same format as `poster`.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ids": {
+                  "$ref": "#/components/schemas/Ids"
+                },
+                "logo": {
+                  "description": "Type 4 null — no logo on file. See [Null and missing values](/conventions/null-values). The title's logo: its name as artwork, on a transparent background. A path fragment like `poster`, with one size and one format — **AVIF only**: `https://simkl.in/logos/{logo}_w.avif`, up to 800 px wide. Load it straight from `simkl.in`, not through wsrv.nl, which cannot output AVIF. See [Images → Logos](/conventions/images#logos).",
+                  "example": "21/211156199585feae79",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "poster": {
+                  "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values).",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "type": {
+                  "description": "`movie`, `tv` or `anime`. Can differ from this title's own type.",
+                  "type": "string"
+                },
+                "year": {
+                  "description": "Type 4 null — data not on file in that field's slot. See [Null and missing values](/conventions/null-values).",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 5,
+            "type": "array"
+          },
+          "updated_at": {
+            "description": "When the list was last modified, UTC.",
+            "example": "2026-08-27T23:49:29Z",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "counts",
+          "top_items",
+          "updated_at",
+          "created_at"
+        ],
         "type": "object"
       },
       "TrendingCombinedResponse": {
@@ -11152,6 +11403,7 @@
                       "country": "JP",
                       "en_title": null,
                       "first_aired": "2006-10-04",
+                      "franchises": [],
                       "genres": [
                         "Mystery",
                         "Psychological",
@@ -11241,6 +11493,7 @@
                       "en_title": "Demon Slayer: Kimetsu no Yaiba",
                       "fanart": "11/11108654def22b4f7",
                       "first_aired": "2019-04-06",
+                      "franchises": [],
                       "genres": [
                         "Action",
                         "Adventure",
@@ -16418,6 +16671,81 @@
                       "director": "Francis Ford Coppola",
                       "droprate": "0.4%",
                       "fanart": "18/18996895ae47684306",
+                      "franchises": [
+                        {
+                          "counts": {
+                            "collaborators": 0,
+                            "comments": 0,
+                            "followers": 12,
+                            "items": 3,
+                            "likes": 10
+                          },
+                          "created_at": "2023-05-03T20:03:24Z",
+                          "description": {
+                            "short": "Power, loyalty, and family intertwine in an epic tale of crime, legacy, and redemption, captivating audiences worldwide."
+                          },
+                          "id": 3021,
+                          "name": "Godfather Franchise",
+                          "slug": "godfather-franchise",
+                          "top_items": [
+                            {
+                              "fanart": "12/123967433eab69ea71",
+                              "ids": {
+                                "imdb": "tt0099674",
+                                "letterboxd": "the-godfather-part-iii",
+                                "simkl": 53440,
+                                "slug": "the-godfather-part-iii",
+                                "tmdb": "242",
+                                "traktslug": "the-godfather-part-iii-1990",
+                                "tvdb": "2270",
+                                "tvdbslug": "the-godfather-part-iii"
+                              },
+                              "logo": "21/21115539a3b2fd047e",
+                              "poster": "10/107092286cab0db220",
+                              "title": "The Godfather Part III",
+                              "type": "movie",
+                              "year": 1990
+                            },
+                            {
+                              "fanart": "12/12918211b762697aab",
+                              "ids": {
+                                "imdb": "tt0071562",
+                                "letterboxd": "the-godfather-part-ii",
+                                "simkl": 53438,
+                                "slug": "the-godfather-part-ii",
+                                "tmdb": "240",
+                                "traktslug": "the-godfather-part-ii-1974",
+                                "tvdb": "780",
+                                "tvdbslug": "the-godfather-part-ii"
+                              },
+                              "logo": "21/2111553724d1a9f83a",
+                              "poster": "14/145610937a55e3bf40",
+                              "title": "The Godfather Part II",
+                              "type": "movie",
+                              "year": 1974
+                            },
+                            {
+                              "fanart": "18/18996895ae47684306",
+                              "ids": {
+                                "imdb": "tt0068646",
+                                "letterboxd": "the-godfather",
+                                "simkl": 53434,
+                                "slug": "the-godfather",
+                                "tmdb": "238",
+                                "traktslug": "the-godfather-1972",
+                                "tvdb": "275",
+                                "tvdbslug": "the-godfather"
+                              },
+                              "logo": "21/211155339077ceed08",
+                              "poster": "10/1024475455baeffd1f",
+                              "title": "The Godfather",
+                              "type": "movie",
+                              "year": 1972
+                            }
+                          ],
+                          "updated_at": "2026-04-30T08:27:21Z"
+                        }
+                      ],
                       "genres": [
                         "Crime",
                         "Drama"
@@ -16935,7 +17263,7 @@
                             "tvdb": "5847",
                             "tvdbslug": "cold-in-july"
                           },
-                          "logo": "21/211678213391f2230e",
+                          "logo": "21/21390927216887c32d",
                           "poster": "20/20572037eab2b625b3",
                           "title": "Cold in July",
                           "type": "movie",
@@ -17387,6 +17715,7 @@
                       "director": "Christopher Nolan",
                       "droprate": "0.1%",
                       "fanart": "12/12560139622dc9c7e6",
+                      "franchises": [],
                       "genres": [
                         "Action",
                         "Adventure",
@@ -18714,7 +19043,7 @@
                             "tvdb": "148",
                             "tvdbslug": "avengers-endgame"
                           },
-                          "logo": "21/211520617c2d214aa2",
+                          "logo": "21/2136352715388b3232",
                           "poster": "78/7850544702b693f1f",
                           "title": "Avengers: Endgame",
                           "type": "movie",
@@ -21239,13 +21568,13 @@
                   "value": {
                     "episode": {
                       "ids": {
-                        "tmdb": 62086
+                        "tmdb": "62086"
                       }
                     },
                     "progress": 5,
                     "show": {
                       "ids": {
-                        "tmdb": 1396
+                        "tmdb": "1396"
                       }
                     }
                   }
@@ -27129,7 +27458,7 @@
                     "episodes": [
                       {
                         "ids": {
-                          "tmdb": 62086
+                          "tmdb": "62086"
                         },
                         "watched_at": "2015-01-01T20:00:00Z"
                       }
@@ -27216,7 +27545,7 @@
                     "shows": [
                       {
                         "ids": {
-                          "tmdb": 30984
+                          "tmdb": "30984"
                         },
                         "seasons": [
                           {
@@ -27669,7 +27998,7 @@
                           {
                             "request": {
                               "ids": {
-                                "tmdb": 62086
+                                "tmdb": "62086"
                               },
                               "rating": null,
                               "type": "episode",
@@ -27831,7 +28160,7 @@
                           {
                             "request": {
                               "ids": {
-                                "tmdb": 30984
+                                "tmdb": "30984"
                               },
                               "rating": null,
                               "type": "show",
@@ -28588,12 +28917,12 @@
           {
             "label": "add_episode_by_tmdb_id",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"episodes\": [\n    {\n      \"ids\": {\n        \"tmdb\": 62086\n      },\n      \"watched_at\": \"2015-01-01T20:00:00Z\"\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"episodes\": [\n    {\n      \"ids\": {\n        \"tmdb\": \"62086\"\n      },\n      \"watched_at\": \"2015-01-01T20:00:00Z\"\n    }\n  ]\n}'"
           },
           {
             "label": "add_with_tmdb_numbering",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"shows\": [\n    {\n      \"ids\": {\n        \"tmdb\": 30984\n      },\n      \"use_tmdb_seasons\": true,\n      \"seasons\": [\n        {\n          \"number\": 2,\n          \"episodes\": [\n            {\n              \"number\": 27\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"shows\": [\n    {\n      \"ids\": {\n        \"tmdb\": \"30984\"\n      },\n      \"use_tmdb_seasons\": true,\n      \"seasons\": [\n        {\n          \"number\": 2,\n          \"episodes\": [\n            {\n              \"number\": 27\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}'"
           }
         ],
         "x-mint": {
@@ -28632,14 +28961,14 @@
                     "shows": [
                       {
                         "ids": {
-                          "tmdb": 1396
+                          "tmdb": "1396"
                         },
                         "seasons": [
                           {
                             "episodes": [
                               {
                                 "ids": {
-                                  "tmdb": 62086
+                                  "tmdb": "62086"
                                 },
                                 "watched_at": "2015-02-02T20:00:00Z"
                               }
@@ -28809,7 +29138,7 @@
                           {
                             "request": {
                               "ids": {
-                                "tmdb": 1396
+                                "tmdb": "1396"
                               }
                             }
                           }
@@ -29171,7 +29500,7 @@
           {
             "label": "episode_by_tmdb_id",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"shows\": [\n    {\n      \"ids\": {\n        \"tmdb\": 1396\n      },\n      \"seasons\": [\n        {\n          \"number\": 1,\n          \"episodes\": [\n            {\n              \"ids\": {\n                \"tmdb\": 62086\n              },\n              \"watched_at\": \"2015-02-02T20:00:00Z\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history/edit-dates?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"shows\": [\n    {\n      \"ids\": {\n        \"tmdb\": \"1396\"\n      },\n      \"seasons\": [\n        {\n          \"number\": 1,\n          \"episodes\": [\n            {\n              \"ids\": {\n                \"tmdb\": \"62086\"\n              },\n              \"watched_at\": \"2015-02-02T20:00:00Z\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}'"
           }
         ],
         "x-mint": {
@@ -29651,14 +29980,14 @@
                     "shows": [
                       {
                         "ids": {
-                          "tmdb": 1396
+                          "tmdb": "1396"
                         },
                         "seasons": [
                           {
                             "episodes": [
                               {
                                 "ids": {
-                                  "tmdb": 62086
+                                  "tmdb": "62086"
                                 }
                               }
                             ],
@@ -30181,7 +30510,7 @@
           {
             "label": "remove_episode_by_tmdb_id",
             "lang": "curl",
-            "source": "curl -X POST 'https://api.simkl.com/sync/history/remove?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"shows\": [\n    {\n      \"ids\": {\n        \"tmdb\": 1396\n      },\n      \"seasons\": [\n        {\n          \"number\": 1,\n          \"episodes\": [\n            {\n              \"ids\": {\n                \"tmdb\": 62086\n              }\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}'"
+            "source": "curl -X POST 'https://api.simkl.com/sync/history/remove?client_id=YOUR_CLIENT_ID&app-name=my-app-name&app-version=1.0' \\\n  -H 'User-Agent: my-app-name/1.0' \\\n  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"shows\": [\n    {\n      \"ids\": {\n        \"tmdb\": \"1396\"\n      },\n      \"seasons\": [\n        {\n          \"number\": 1,\n          \"episodes\": [\n            {\n              \"ids\": {\n                \"tmdb\": \"62086\"\n              }\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}'"
           }
         ],
         "x-mint": {
@@ -32931,6 +33260,78 @@
                       "droprate": "1.2%",
                       "fanart": "65/651708e80d87bb93",
                       "first_aired": "2011-04-17",
+                      "franchises": [
+                        {
+                          "counts": {
+                            "collaborators": 0,
+                            "comments": 0,
+                            "followers": 38,
+                            "items": 3,
+                            "likes": 29
+                          },
+                          "created_at": "2023-05-03T20:26:05Z",
+                          "description": {
+                            "short": "Epic power struggles, diverse characters, and unexpected twists unfold in a captivating fantasy world. Intrigue, betrayal, and dragons."
+                          },
+                          "id": 3983,
+                          "name": "Game of Thrones Franchise",
+                          "slug": "game-of-thrones-franchise",
+                          "top_items": [
+                            {
+                              "fanart": "86/8617468ba214d5cc4",
+                              "ids": {
+                                "imdb": "tt11198330",
+                                "simkl": 1197910,
+                                "slug": "house-of-the-dragon",
+                                "tmdb": "94997",
+                                "traktslug": "house-of-the-dragon",
+                                "tvdb": "371572",
+                                "tvdbslug": "house-of-the-dragon"
+                              },
+                              "logo": "21/211502412a8bc520e2",
+                              "poster": "12/127230752d75bc8c3a",
+                              "title": "House of the Dragon",
+                              "type": "tv",
+                              "year": 2022
+                            },
+                            {
+                              "fanart": "65/6517069dc223b367",
+                              "ids": {
+                                "imdb": "tt0944947",
+                                "simkl": 17465,
+                                "slug": "game-of-thrones",
+                                "tmdb": "1399",
+                                "traktslug": "game-of-thrones",
+                                "tvdb": "121361",
+                                "tvdbslug": "game-of-thrones"
+                              },
+                              "logo": "21/21109223c7ff854557",
+                              "poster": "57/5742576cd8f59fcb0",
+                              "title": "Game of Thrones",
+                              "type": "tv",
+                              "year": 2011
+                            },
+                            {
+                              "fanart": "18/183985097f39a8bad9",
+                              "ids": {
+                                "imdb": "tt27497448",
+                                "simkl": 2140901,
+                                "slug": "a-knight-of-the-seven-kingdoms",
+                                "tmdb": "224372",
+                                "traktslug": "a-knight-of-the-seven-kingdoms",
+                                "tvdb": "433631",
+                                "tvdbslug": "a-knight-of-the-seven-kingdoms-the-hedge-knight"
+                              },
+                              "logo": "21/21150247c79f5bd98d",
+                              "poster": "19/191060957912f3ab36",
+                              "title": "A Knight of the Seven Kingdoms",
+                              "type": "tv",
+                              "year": 2026
+                            }
+                          ],
+                          "updated_at": "2026-07-23T16:28:07Z"
+                        }
+                      ],
                       "genres": [
                         "Drama",
                         "Fantasy",
@@ -33124,6 +33525,112 @@
                       "country": "US",
                       "droprate": "3.4%",
                       "first_aired": "2010-10-31",
+                      "franchises": [
+                        {
+                          "counts": {
+                            "collaborators": 0,
+                            "comments": 0,
+                            "followers": 34,
+                            "items": 7,
+                            "likes": 26
+                          },
+                          "created_at": "2023-05-02T18:45:47Z",
+                          "description": {
+                            "short": "A post-apocalyptic universe, showcasing human resilience against a zombie outbreak, with compelling characters and storylines."
+                          },
+                          "id": 2705,
+                          "name": "The Walking Dead Franchise",
+                          "slug": "the-walking-dead-franchise",
+                          "top_items": [
+                            {
+                              "fanart": "13/13217347c01d7098ed",
+                              "ids": {
+                                "imdb": "tt9859436",
+                                "simkl": 2035323,
+                                "slug": "the-walking-dead-the-ones-who-live",
+                                "tmdb": "206586",
+                                "traktslug": "the-walking-dead-the-ones-who-live",
+                                "tvdb": "427202",
+                                "tvdbslug": "rick-and-michonne"
+                              },
+                              "logo": "21/21252605ffdda2d591",
+                              "poster": "15/15214869cadfa6497c",
+                              "title": "The Walking Dead: The Ones Who Live",
+                              "type": "tv",
+                              "year": 2024
+                            },
+                            {
+                              "fanart": "14/140953375f20d591b9",
+                              "ids": {
+                                "imdb": "tt13062500",
+                                "simkl": 2040665,
+                                "slug": "the-walking-dead-daryl-dixon",
+                                "tmdb": "211684",
+                                "traktslug": "the-walking-dead-daryl-dixon",
+                                "tvdb": "427464",
+                                "tvdbslug": "the-walking-dead-daryl-dixon"
+                              },
+                              "logo": "21/21468433f78dc65476",
+                              "poster": "14/14441635a0ce6a455a",
+                              "title": "The Walking Dead: Daryl Dixon",
+                              "type": "tv",
+                              "year": 2023
+                            },
+                            {
+                              "fanart": "14/14038747ffdb0a57f3",
+                              "ids": {
+                                "imdb": "tt18546730",
+                                "simkl": 1863697,
+                                "slug": "the-walking-dead-dead-city",
+                                "tmdb": "194583",
+                                "traktslug": "the-walking-dead-dead-city",
+                                "tvdb": "417549",
+                                "tvdbslug": "isle-of-the-dead"
+                              },
+                              "logo": "21/21151713279054a525",
+                              "poster": "14/140392834927e8e422",
+                              "title": "The Walking Dead: Dead City",
+                              "type": "tv",
+                              "year": 2023
+                            },
+                            {
+                              "fanart": "17/17965339005fcb2af7",
+                              "ids": {
+                                "imdb": "tt15669534",
+                                "simkl": 1751284,
+                                "slug": "tales-of-the-walking-dead",
+                                "tmdb": "136248",
+                                "traktslug": "tales-of-the-walking-dead",
+                                "tvdb": "411314",
+                                "tvdbslug": "tales-of-the-walking-dead"
+                              },
+                              "logo": "21/21304789d076430972",
+                              "poster": "12/12813309787a1f9531",
+                              "title": "Tales of the Walking Dead",
+                              "type": "tv",
+                              "year": 2022
+                            },
+                            {
+                              "fanart": "10/104165209c72a6d8e3",
+                              "ids": {
+                                "imdb": "tt10148174",
+                                "simkl": 1214384,
+                                "slug": "the-walking-dead-world-beyond",
+                                "tmdb": "94305",
+                                "traktslug": "the-walking-dead-world-beyond",
+                                "tvdb": "372787",
+                                "tvdbslug": "the-walking-dead-world-beyond"
+                              },
+                              "logo": "21/21291099aabffb9a0d",
+                              "poster": "10/10462642aac28e5083",
+                              "title": "The Walking Dead: World Beyond",
+                              "type": "tv",
+                              "year": 2020
+                            }
+                          ],
+                          "updated_at": "2025-12-20T16:38:58Z"
+                        }
+                      ],
                       "genres": [
                         "Drama",
                         "Horror",

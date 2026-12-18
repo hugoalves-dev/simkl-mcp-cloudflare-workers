@@ -214,7 +214,7 @@ Item-level lookups for when you already know which anime you want. Both are Clou
 
 > [card] [Anime details](/api-reference/simkl/get-anime)
 >
-> `GET /anime/{id}` — full record (overview, studios, network, runtime, status, genres, episode count, AniDB-mapped TVDB seasons, related titles, ratings, posters, fanart, trailers, external IDs, alternate titles).
+> `GET /anime/{id}` — full record (overview, studios, network, runtime, status, genres, episode count, AniDB-mapped TVDB seasons, related titles, ratings, posters, fanart, trailers, external IDs, alternate titles). Sequels, prequels and other connected anime are in `relations`.
 
 > [card] [Episode list](/api-reference/simkl/get-anime-episodes)
 >
@@ -2088,7 +2088,7 @@ The Movies API returns metadata about theatrical movies in Simkl's catalog. None
 
 > [card] [Movie details](/api-reference/simkl/get-movie)
 >
-> `GET /movies/{id}` — full record (overview, director, runtime, country, certification, genres, ratings, similar-movie recommendations, posters, fanart, trailers, external IDs, alternate titles, per-region release dates, budget, revenue). Cloudflare-cached by Simkl ID — see [Rate limits → Parallel requests](/resources/rate-limits#parallel-requests-when-allowed).
+> `GET /movies/{id}` — full record (overview, director, runtime, country, certification, genres, ratings, similar-movie recommendations, posters, fanart, trailers, external IDs, alternate titles, per-region release dates, budget, revenue, and the franchise lists the movie belongs to). Cloudflare-cached by Simkl ID — see [Rate limits → Parallel requests](/resources/rate-limits#parallel-requests-when-allowed).
 
 If you only have an external ID (IMDb, TMDB), resolve it to a Simkl ID via [`GET /redirect`](/api-reference/redirect) first — header-only, Cloudflare-cached, and the canonical resolver.
 
@@ -12030,7 +12030,7 @@ Item-level lookups for when you already know which show you want. Both are Cloud
 
 > [card] [Show details](/api-reference/simkl/get-tv-show)
 >
-> `GET /tv/{id}` — full record (overview, network, runtime, country, certification, genres, status, first/last-aired dates, total episodes, airs schedule, ratings, posters, fanart, trailers, external IDs, user recommendations).
+> `GET /tv/{id}` — full record (overview, network, runtime, country, certification, genres, status, first/last-aired dates, total episodes, airs schedule, ratings, posters, fanart, trailers, external IDs, user recommendations, and the franchise lists the show belongs to).
 
 > [card] [Episode list](/api-reference/simkl/get-tv-episodes)
 >
@@ -12479,6 +12479,16 @@ What's new across the Simkl API and these docs.
 For broader Simkl product news — apps, features, releases — follow [**@Simkl**](https://twitter.com/Simkl) on X.
 
 Use the **filter** in the right rail to narrow this changelog by tag.
+
+**2026-12-17**
+
+Franchises on title pages
+
+New feature
+
+**Franchise lists on movies and shows**
+
+[`GET /movies/{id}`](/api-reference/simkl/get-movie), [`/tv/{id}`](/api-reference/simkl/get-tv-show) and [`/anime/{id}`](/api-reference/simkl/get-anime) return `franchises`: Simkl's official franchise lists that include the title, the most recently updated first, up to 10. Each has the list's `id`, `name`, `slug`, a short `description`, `counts`, up to five `top_items` for a preview strip, and its dates. Open the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list). The array is empty when the title is in no franchise; anime rarely have one, and their connected titles are in `relations`.
 
 **2026-12-15**
 
@@ -16483,6 +16493,8 @@ Users build a collection on the website by giving their lists the same title, ea
 * **`collection` is `null` when the list stands alone** — the common case, so check before rendering tabs.
 
 Each entry is a normal list: open a tab with `GET /lists/{id}` using its `id`. Only the one the user opens needs fetching — see [Fetch lazily, cache locally](#fetch-lazily-cache-locally).
+
+**Franchises on title pages.** Simkl's official franchise lists also come with the titles in them: [`GET /movies/{id}`](/api-reference/simkl/get-movie) and [`GET /tv/{id}`](/api-reference/simkl/get-tv-show) return `franchises`, the franchise lists that include that title, each with up to five preview titles. Open one with `GET /lists/{id}` using its `id`. Anime rarely have one; the titles connected to an anime are in `relations` on [`GET /anime/{id}`](/api-reference/simkl/get-anime).
 
 ## Edit a custom list
 
