@@ -12488,7 +12488,7 @@ New feature
 
 **Franchise lists on movies and shows**
 
-[`GET /movies/{id}`](/api-reference/simkl/get-movie), [`/tv/{id}`](/api-reference/simkl/get-tv-show) and [`/anime/{id}`](/api-reference/simkl/get-anime) return `franchises`: Simkl's official franchise lists that include the title, the most recently updated first, up to 10. Each has the list's `id`, `name`, `slug`, a short `description`, `counts`, up to five `top_items` for a preview strip, and its dates. Open the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list). The array is empty when the title is in no franchise; anime rarely have one, and their connected titles are in `relations`.
+[`GET /movies/{id}`](/api-reference/simkl/get-movie), [`/tv/{id}`](/api-reference/simkl/get-tv-show) and [`/anime/{id}`](/api-reference/simkl/get-anime) return `franchises`: Simkl's official franchise lists that include the title. Each has the list's `id`, `name`, `slug`, a short `description`, `counts`, up to five `top_items` for a preview strip, and its dates. Open the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list). The array is empty when the title is in no franchise; anime rarely have one, and their connected titles are in `relations`.
 
 **2026-12-15**
 

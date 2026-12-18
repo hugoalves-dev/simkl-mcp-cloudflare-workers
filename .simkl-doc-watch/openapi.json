@@ -2706,7 +2706,7 @@
             ]
           },
           "franchises": {
-            "description": "Simkl's official franchise lists that include this title, the most recently updated first, at most 10. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old. Anime are rarely in one: the titles connected to an anime (sequels, prequels, side stories and other parts) are in `relations`.",
+            "description": "Simkl's official franchise lists that include this title. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old. Anime are rarely in one: the titles connected to an anime (sequels, prequels, side stories and other parts) are in `relations`.",
             "items": {
               "$ref": "#/components/schemas/AnimeTitleFranchise"
             },
@@ -6789,7 +6789,7 @@
             ]
           },
           "franchises": {
-            "description": "Simkl's official franchise lists that include this title, the most recently updated first, at most 10. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old.",
+            "description": "Simkl's official franchise lists that include this title. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old.",
             "items": {
               "$ref": "#/components/schemas/TitleFranchise"
             },
@@ -8996,7 +8996,7 @@
             ]
           },
           "franchises": {
-            "description": "Simkl's official franchise lists that include this title, the most recently updated first, at most 10. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old.",
+            "description": "Simkl's official franchise lists that include this title. An empty array when the title is in none. Each list's `id` opens the whole franchise with [`GET /lists/{id}`](/api-reference/simkl/get-list); reading a list's titles needs a Simkl PRO or VIP account. Like the rest of this response, it can be up to 2 days old.",
             "items": {
               "$ref": "#/components/schemas/TitleFranchise"
             },
